@@ -22,7 +22,6 @@
 		"LocalPlayerMixin",
 		"MinecraftMixin",
 		"MultiPlayerGameModeMixin",
-		"PlayerTabOverlayAccessor",
 		"SoundBufferLibraryMixin",
 		"ToastManagerMixin"
 	],

@@ -7,7 +7,6 @@ import com.csgomodel.DragonAlert;
 import com.csgomodel.DungeonTexts;
 import com.csgomodel.MateSteps;
 import com.csgomodel.ServerPace;
-import com.csgomodel.SevenRecorder;
 import com.csgomodel.Sounds;
 import com.csgomodel.Terminals;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -15,13 +14,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.network.protocol.game.ClientboundClearTitlesPacket;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket;
 import net.minecraft.core.Holder;
@@ -52,7 +49,6 @@ public abstract class ClientPacketListenerMixin {
 	private void cshud$otherSound(ClientLevel level, Entity except, double x, double y, double z, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch, long seed, Operation<Void> original) {
 		DungeonTexts.onFloor7(() -> {
 			BossTimers.sound(sound.value(), volume, pitch);
-			SevenRecorder.sound(sound.value(), volume, pitch);
 		});
 		if (!Sounds.arrow(x, y, z, sound.value()) && !Arrows.isSilent(x, y, z, sound.value()) && !Sounds.hurt(x, y, z, sound.value()) && !MateSteps.replace(x, y, z, sound.value(), source)) original.call(level, except, x, y, z, sound, source, volume, pitch, seed);
 	}
@@ -66,7 +62,6 @@ public abstract class ClientPacketListenerMixin {
 	@Inject(method = "setTitleText(Lnet/minecraft/network/protocol/game/ClientboundSetTitleTextPacket;)V", at = @At("HEAD"), order = 1)
 	private void cshud$readTitle(ClientboundSetTitleTextPacket packet, CallbackInfo ci) {
 		DungeonTexts.onFloor7(() -> {
-			SevenRecorder.title("TITLE", packet.text());
 			BossTimers.title(packet.text());
 			Terminals.title(packet.text());
 		});
@@ -75,19 +70,8 @@ public abstract class ClientPacketListenerMixin {
 	@Inject(method = "setSubtitleText(Lnet/minecraft/network/protocol/game/ClientboundSetSubtitleTextPacket;)V", at = @At("HEAD"), order = 1)
 	private void cshud$readSubtitle(ClientboundSetSubtitleTextPacket packet, CallbackInfo ci) {
 		DungeonTexts.onFloor7(() -> {
-			SevenRecorder.title("SUBTITLE", packet.text());
 			Terminals.title(packet.text());
 		});
-	}
-
-	@Inject(method = "setTitlesAnimation(Lnet/minecraft/network/protocol/game/ClientboundSetTitlesAnimationPacket;)V", at = @At("HEAD"), order = 1)
-	private void cshud$readTitleTimes(ClientboundSetTitlesAnimationPacket packet, CallbackInfo ci) {
-		DungeonTexts.onFloor7(() -> SevenRecorder.times("fade in " + packet.getFadeIn() + ", stays " + packet.getStay() + ", fade out " + packet.getFadeOut()));
-	}
-
-	@Inject(method = "handleTitlesClear(Lnet/minecraft/network/protocol/game/ClientboundClearTitlesPacket;)V", at = @At("HEAD"), order = 1)
-	private void cshud$readTitleEnd(ClientboundClearTitlesPacket packet, CallbackInfo ci) {
-		DungeonTexts.onFloor7(() -> SevenRecorder.times("taken away"));
 	}
 
 	/** The flames where a dragon is coming; the game draws them as always. */

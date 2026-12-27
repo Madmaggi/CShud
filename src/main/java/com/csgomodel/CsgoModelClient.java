@@ -27,8 +27,6 @@ public final class CsgoModelClient implements ClientModInitializer {
 		Death.register();
 		Skins.register();
 		Parts.register();
-		TextRecorder.register();
-		RunRecorder.register();
 		SettingsScreen.register();
 		Assets.loadInBackground();
 		LOGGER.info("[cshud] client initialized (enabled={})", ModConfig.enabled);

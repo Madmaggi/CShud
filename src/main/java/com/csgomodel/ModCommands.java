@@ -9,7 +9,6 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
 
 import java.util.Arrays;
 import java.util.List;
@@ -19,9 +18,7 @@ import java.util.function.Supplier;
 /**
  * Client-side commands, never sent to the server: /cshud opens the screen for the settings, /cshud gui that for the places
  * and sizes of the display, /csitem that for the weapons in first person. /cshud status shows the state, /cshud
- * on and off switch the mod, and the others switch single settings, also without the screen. /cshud check starts and stops
- * writing down the texts shown in a dungeon (TextRecorder), /cshud log the course of a run (RunRecorder), /cshud f7log what belongs to floor 7 (SevenRecorder), /cshud item tells
- * the id of what is held. /cshud dungeon exists only in the development client.
+ * on and off switch the mod, and the others switch single settings, also without the screen. /cshud dungeon exists only in the development client.
  */
 final class ModCommands {
 	private ModCommands() {}
@@ -35,10 +32,6 @@ final class ModCommands {
 				.then(ClientCommands.literal("status").executes(context -> showState(context.getSource())))
 				.then(ClientCommands.literal("on").executes(context -> setEnabled(context.getSource(), true)))
 				.then(ClientCommands.literal("off").executes(context -> setEnabled(context.getSource(), false)))
-				.then(ClientCommands.literal("check").executes(context -> toggleCheck(context.getSource())))
-				.then(ClientCommands.literal("log").executes(context -> toggleLog(context.getSource())))
-				.then(ClientCommands.literal("f7log").executes(context -> toggleSeven(context.getSource())))
-				.then(ClientCommands.literal("item").executes(context -> showItem(context.getSource())))
 				.then(ClientCommands.literal("hud")
 						.then(ClientCommands.literal("on").executes(context -> setHud(context.getSource(), true)))
 						.then(ClientCommands.literal("off").executes(context -> setHud(context.getSource(), false))))
@@ -116,41 +109,6 @@ final class ModCommands {
 		ModConfig.soundVolume = volume;
 		CsgoModelClient.LOGGER.info("[cshud] sound={} volume={}", on, volume);
 		return saveAndShow(source);
-	}
-
-	private static int toggleCheck(FabricClientCommandSource source) {
-		boolean on = TextRecorder.toggle();
-		source.sendFeedback(Component.literal(on
-				? "Writing down the texts of dungeons now (enter it again to stop)"
-				: "Stopped: " + TextRecorder.file()));
-		return Command.SINGLE_SUCCESS;
-	}
-
-	private static int toggleLog(FabricClientCommandSource source) {
-		boolean on = RunRecorder.toggle(source.getClient());
-		source.sendFeedback(Component.literal(on
-				? "Writing down the course of runs now (enter it again to stop)"
-				: "Stopped: " + RunRecorder.file()));
-		return Command.SINGLE_SUCCESS;
-	}
-
-	private static int toggleSeven(FabricClientCommandSource source) {
-		boolean on = SevenRecorder.toggle();
-		source.sendFeedback(Component.literal(on
-				? "Writing down floor 7 (F7 and M7) from now on, until it is entered again or the game is closed"
-				: "Stopped: " + SevenRecorder.file()));
-		return Command.SINGLE_SUCCESS;
-	}
-
-	/** Which SkyBlock item is in the hand, as this mod tells them apart. */
-	private static int showItem(FabricClientCommandSource source) {
-		ItemStack held = source.getPlayer().getMainHandItem();
-		SkyBlockItem item = SkyBlockItem.of(held);
-		source.sendFeedback(Component.literal(item == null
-				? held.isEmpty() ? "There is nothing in your hand" : "This is not an item of SkyBlock"
-				: "ID: " + item.id() + " / Type: " + (item.type().isEmpty() ? "none" : item.type())
-						+ " / Rarity: " + (item.rarity().isEmpty() ? "none" : item.rarity())));
-		return Command.SINGLE_SUCCESS;
 	}
 
 	private static int saveAndShow(FabricClientCommandSource source) {

@@ -116,7 +116,6 @@ public final class DungeonTexts {
 		Leaps.tick(minecraft);
 		KillMobs.tick();
 		Masks.tick();
-		SevenRecorder.tick(minecraft, ticks);
 		if (Dungeon.isInside()) Score.tick(minecraft);
 		if (--untilLook > 0) return;
 		untilLook = INTERVAL_TICKS;
@@ -292,7 +291,6 @@ public final class DungeonTexts {
 			Masks.read(plain);
 			if (Words.has(plain, "chest", "locked")) GameHud.locked();
 			if (GameHud.isOn()) Notices.read(message);
-			SevenRecorder.chat(plain);
 		} catch (Exception e) {
 			Safety.fail(Safety.Feature.HUD, e);
 		}
