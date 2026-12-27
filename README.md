@@ -3,7 +3,7 @@
 **CSHUD is a Fabric mod made only for Hypixel SkyBlock.** It puts everything you need in SkyBlock dungeons, The Catacombs from F1 to M7, into one HUD in the style of Counter-Strike 2.
 
 - **Hypixel SkyBlock only.** It does nothing in singleplayer, on other servers or in other Hypixel games.
-- **Minecraft 26.2, Fabric, client-side.** Nobody else has to install it.
+- **Minecraft 26.2 or 26.3, Fabric, client-side.** Nobody else has to install it.
 - **CS2 looks and sounds on top**, if you own CS2.
 
 **Download the mod: [Releases](../../releases)** | **CS2 asset tool, help and bug reports: [Discord](https://discord.gg/zYmQ4Fxmeb)**
@@ -28,8 +28,8 @@ Some parts are still a **grey area** of Hypixel's rules, because they show thing
 
 ## Install
 
-1. Install Minecraft 26.2 with [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer.
-2. Put [Fabric API](https://modrinth.com/mod/fabric-api) and the CSHUD jar from [Releases](../../releases) into the `mods` folder.
+1. Install Minecraft 26.2 or 26.3 with [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer.
+2. Put [Fabric API](https://modrinth.com/mod/fabric-api) and the CSHUD jar from [Releases](../../releases) into the `mods` folder. There is one jar for each Minecraft version: the one with `+26.3` in its name is for 26.3, the other for 26.2.
 3. Join Hypixel, type `/cshud` and turn on **CS2 UI**. **The HUD is off until you do this**, and it only shows inside dungeons.
 4. Turn off the same HUD parts in your other SkyBlock mods, or they show twice.
 
