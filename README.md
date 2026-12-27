@@ -6,7 +6,7 @@
 - **Minecraft 26.2, Fabric, client-side.** Nobody else has to install it.
 - **CS2 looks and sounds on top**, if you own CS2.
 
-**Download the mod: [Releases](../../releases)** | **CS2 asset tool, help and bug reports: [Discord](https://discord.gg/brD8xNNY8r)**
+**Download the mod: [Releases](../../releases)** | **CS2 asset tool, help and bug reports: [Discord](https://discord.gg/zYmQ4Fxmeb)**
 
 In development. Not affiliated with or endorsed by Hypixel, Valve or Mojang.
 
@@ -46,7 +46,7 @@ They belong to Valve, so **they are not included**. The HUD works without them, 
 
 If CS2 is installed on your computer, `cshud-assets.bat` takes them out of your own copy:
 
-1. Download `cshud-assets.bat` from the [Discord server](https://discord.gg/brD8xNNY8r), the only place where it is handed out, and put it into the `mods` folder of your Minecraft profile.
+1. Download `cshud-assets.bat` from the [Discord server](https://discord.gg/zYmQ4Fxmeb), the only place where it is handed out, and put it into the `mods` folder of your Minecraft profile.
 2. Double-click it and press Enter to agree.
 3. Wait until it is done, then restart Minecraft.
 
@@ -65,7 +65,7 @@ The file is plain text: open it in Notepad to see all that it does.
 
 - **CS2 is not complete**: let Steam finish its update, or verify the files in Steam.
 - **A step failed**: the window names a log file that tells why. You can simply start the tool again.
-- **Files are missing at the end**: an update of CS2 may have moved them. Look for a newer version on [Discord](https://discord.gg/brD8xNNY8r).
+- **Files are missing at the end**: an update of CS2 may have moved them. Look for a newer version on [Discord](https://discord.gg/zYmQ4Fxmeb).
 - The notice for the mimic has no picture of it, and the cards for keys and blessings use CS2's own signs. For your own pictures, see `tools/prepare_mimic.py` and `tools/prepare_icons.py`.
 
 </details>
