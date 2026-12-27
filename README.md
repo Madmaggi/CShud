@@ -1,32 +1,35 @@
-# CSHUD
+# CSHUD - Hypixel SkyBlock Dungeons HUD
 
-**English** | [日本語](README.ja.md)
+**CSHUD is a Fabric mod made only for Hypixel SkyBlock.** It puts everything you need in SkyBlock dungeons, The Catacombs from F1 to M7, into one HUD in the style of Counter-Strike 2.
 
-A client-side Fabric mod for the dungeons of Hypixel SkyBlock. It puts the dungeon HUD in one place, in the style of Counter-Strike 2. CS2 looks and sounds come on top, if you own CS2.
+- **Hypixel SkyBlock only.** It does nothing in singleplayer, on other servers or in other Hypixel games.
+- **Minecraft 26.2, Fabric, client-side.** Nobody else has to install it.
+- **CS2 looks and sounds on top**, if you own CS2.
 
-In development. Not affiliated with or endorsed by Valve, Hypixel or Mojang.
+In development. Not affiliated with or endorsed by Hypixel, Valve or Mojang.
 
-## What it does
+## Features for SkyBlock dungeons
 
-- **HUD**: health, mana, hotbar, map, run timer, team, score, puzzles, run splits, chat and boss health. Every part can be hidden, moved and resized.
-- **Alerts**: 300 score, mobs of the blood room, invulnerability from masks and the Phoenix pet.
-- **Floor 7**: boss timers, terminals, leaps and dragons.
-- **CS Items**: items of your choice look like CS2 weapons in your hands.
-- **Avatars and sounds**: CS2 agents, footsteps, weapon sounds and round effects.
+| | |
+|---|---|
+| **HUD** | Health, mana, hotbar, dungeon map, run timer, team and classes, dungeon score, puzzles, secrets, crypts, run splits, chat and boss health. Hide, move and resize every part. |
+| **Alerts** | 300 score, blood room mobs, invulnerability from the Spirit Mask, Bonzo's Mask and the Phoenix pet |
+| **Floor 7 and Master Mode 7** | Boss timers for Maxor, Storm, Goldor and Necron, terminals, leaps and dragons |
+| **CS Items** | SkyBlock items of your choice look like CS2 weapons in your hands, in dungeons or in all of SkyBlock |
+| **Avatars and sounds** | CS2 agents, footsteps, weapon sounds, and round effects when a run starts and ends |
 
-It works inside dungeons. CS Items can also be shown in all of SkyBlock.
-
-## Before you use it on Hypixel
+## Hypixel's rules
 
 CSHUD only changes what is on your own screen. It sends nothing to the server and does not play for you.
 
-Some parts are still a **grey area** of Hypixel's rules for modifications, because they show things that the mod works out itself: the score, the timers and the counters. Some of them are on from the start. Read [Hypixel's rules](https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications) and turn off what you do not want. You use it at your own risk.
+Some parts are still a **grey area** of Hypixel's rules, because they show things that the mod works out itself: the score, the timers and the counters. Some of them are on from the start. Read [Hypixel's rules for modifications](https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications) and turn off what you do not want. You use it at your own risk.
 
 ## Install
 
 1. Install Minecraft 26.2 with [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer.
-2. Put [Fabric API](https://modrinth.com/mod/fabric-api) and the CSHUD jar into the `mods` folder.
-3. Turn off the same HUD parts in your other mods, or they show twice.
+2. Put [Fabric API](https://modrinth.com/mod/fabric-api) and the CSHUD jar from the CSHUD Discord into the `mods` folder.
+3. Join Hypixel, enter a dungeon and type `/cshud` for the settings.
+4. Turn off the same HUD parts in your other SkyBlock mods, or they show twice.
 
 | Command | |
 |---|---|
@@ -35,53 +38,51 @@ Some parts are still a **grey area** of Hypixel's rules for modifications, becau
 | `/cshud gui` | Move and resize the HUD |
 | `/cshud on`, `/cshud off` | The whole mod |
 
-A key for the settings can be set in Minecraft's controls.
+## CS2 models and sounds (optional)
 
-## CS2 models and sounds
+They belong to Valve, so **they are not included**. The HUD works without them, but the avatars, CS Items and CS2's sounds and pictures are missing.
 
-**They are not included**, because they belong to Valve. The mod runs without them, but the avatars, CS Items and CS2's sounds and pictures are missing.
+If CS2 is installed on your computer, `extract-assets.bat` takes them out of your own copy:
 
-If you have CS2, you can take them out of your own copy. CS2 is only read. Please do not share the result.
+1. Download the `cshud-extractor` .zip from the CSHUD Discord and unpack the whole .zip, best into a short path such as `C:\cshud`.
+2. Double-click `extract-assets.bat`.
+3. Choose your Minecraft folder when it asks, then restart Minecraft.
 
-You need Windows, [Python 3](https://www.python.org/), [Blender](https://www.blender.org/) 5.0 and the command line version of [Source 2 Viewer](https://github.com/ValveResourceFormat/ValveResourceFormat/releases) (made with 21.2).
+It takes three to ten minutes and needs Windows and 3 GB of free space, or 5 GB without Blender. CS2 is only read. Please do not share the result.
 
-Run these in the folder of this repository, in this order, with your own paths in the first four lines:
+**CS2 on another drive is found by itself.** The tool asks Steam for all of its library folders and then looks through every drive. If that is not enough, it asks you: in Steam, right-click Counter-Strike 2 > Manage > Browse local files, and drag that folder into the window.
 
-```powershell
-$cli = "C:\path\to\Source2Viewer-CLI.exe"
-$blender = "C:\Program Files\Blender Foundation\Blender 5.0\blender.exe"
-$game = "C:\path\to\Counter-Strike Global Offensive\game\csgo"
-$minecraft = "C:\path\to\your\game\folder"
+It uses [Blender](https://www.blender.org/) 5.0 and [Source 2 Viewer](https://github.com/ValveResourceFormat/ValveResourceFormat). If they are missing, it offers to download them from their official pages into its own folder. Nothing gets installed.
 
-py tools/prepare_assets.py $cli "$game\pak01_dir.vpk"
-& $blender -b --factory-startup -P tools/prepare_victory.py -- $cli $game
-& $blender -b --factory-startup -P tools/prepare_surfaces.py
-& $blender -b --factory-startup -P tools/prepare_skins.py -- $cli "$game\pak01_dir.vpk"
-py tools/prepare_settings.py $cli "$game\pak01_dir.vpk"
-py tools/prepare_alerts.py $cli "$game\pak01_dir.vpk"
-py tools/prepare_scope.py $cli "$game\pak01_dir.vpk"
-py tools/prepare_masks.py
+<details>
+<summary>Problems and options</summary>
 
-Copy-Item assets-local\ready "$minecraft\csmodels" -Recurse
+- **CS2 is not complete**: let Steam finish its update, or verify the files in Steam.
+- **A step failed**: the window names a log file that tells why. You can simply start the tool again.
+- **Files are missing at the end**: an update of CS2 may have moved them. Look for a newer CSHUD.
+- Everything can be given beforehand, then nothing is asked:
+
+```
+extract-assets.bat -Cs2 "D:\SteamLibrary" -Game "C:\path\to\.minecraft" -Yes
 ```
 
-It takes a few minutes and about 900 MB. The game folder is the one that holds `mods`. Restart the game afterwards.
+- The notice for the mimic has no picture of it, and the cards for keys and blessings use CS2's own signs. For your own pictures, see `tools/prepare_mimic.py` and `tools/prepare_icons.py`.
 
-The notice for the mimic has no picture this way, and the cards for keys and blessings use CS2's own signs. For your own pictures, see `tools/prepare_mimic.py` and `tools/prepare_icons.py`.
+</details>
 
 ## Build
 
 With JDK 25 as `JAVA_HOME`:
 
-```powershell
-.\gradlew.bat build
+```
+gradlew.bat build
 ```
 
-The jar is in `build/libs`.
+The mod is in `build/libs`, the extractor in `build/distributions`.
 
 ## Thanks
 
-[Odin](https://github.com/odtheking/Odin), [NoammAddons](https://github.com/Noamm9/NoammAddons), [Skyblocker](https://github.com/SkyblockerMod/Skyblocker), NoFrills and [Skytils](https://github.com/Skytils/SkytilsMod) showed how things in dungeons can be recognised. No code of theirs is included.
+These Hypixel SkyBlock mods showed how things in dungeons can be recognised: [Odin](https://github.com/odtheking/Odin), [NoammAddons](https://github.com/Noamm9/NoammAddons), [Skyblocker](https://github.com/SkyblockerMod/Skyblocker), NoFrills and [Skytils](https://github.com/Skytils/SkytilsMod). No code of theirs is included.
 
 ## License
 

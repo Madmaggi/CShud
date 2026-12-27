@@ -1,8 +1,8 @@
 """The two pictures of the notice when the mimic dies, for assets-local/ready/hud.
 
-blender -b --factory-startup -P tools/prepare_mimic.py -- <Source2Viewer-CLI.exe> <...\\game\\csgo\\pak01_dir.vpk> <Mimic.webp>
+blender -b --factory-startup -P tools/prepare_mimic.py -- <Source2Viewer-CLI.exe> <...\\game\\csgo\\pak01_dir.vpk> [Mimic.webp]
 
-headshot: the sign of CS2's kill feed. mimic: the head of the picture the user has given. After prepare_assets.py, which empties the folder.
+headshot: the sign of CS2's kill feed. mimic: the head of a picture of your own, if one is given. After prepare_assets.py, which empties the folder.
 """
 import pathlib
 import subprocess
@@ -40,12 +40,13 @@ def head(source, target):
 
 
 def main():
-    cli, vpk, picture = sys.argv[sys.argv.index("--") + 1:]
+    cli, vpk, *picture = sys.argv[sys.argv.index("--") + 1:]
     out = pathlib.Path(__file__).resolve().parent.parent / "assets-local" / "ready" / "hud"
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run([cli, "-i", vpk, "-o", tmp, "-e", "vsvg_c", "-d", "-q", "-f", SIGN + ".vsvg_c"], check=True)
         write_icon(pathlib.Path(tmp, SIGN + ".svg").read_text(encoding="iso-8859-1"), 72, out / "headshot.png")
-    head(pathlib.Path(picture), out / "mimic.png")
+    if picture:
+        head(pathlib.Path(picture[0]), out / "mimic.png")
 
 
 main()

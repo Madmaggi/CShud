@@ -3,7 +3,7 @@
 	"id": "cshud",
 	"version": "${version}",
 	"name": "CSHUD",
-	"description": "A CS2-style HUD, looks and sounds for the dungeons of Hypixel SkyBlock, on your screen only. In development.",
+	"description": "Made only for Hypixel SkyBlock: one CS2-style HUD for its dungeons, with CS2 looks and sounds, on your screen only. In development.",
 	"authors": [],
 	"license": "MIT",
 	"environment": "client",

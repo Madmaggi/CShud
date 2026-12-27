@@ -25,6 +25,12 @@ processResources {
 	}
 }
 
+jar {
+	from('LICENSE') {
+		rename { 'LICENSE_cshud' }
+	}
+}
+
 tasks.withType(JavaCompile).configureEach {
 	it.options.encoding = 'UTF-8'
 	it.options.release = 25
@@ -34,3 +40,16 @@ java {
 	sourceCompatibility = JavaVersion.VERSION_25
 	targetCompatibility = JavaVersion.VERSION_25
 }
+
+// what is needed to take the assets out of CS2, without the source of the mod
+def extractorZip = tasks.register('extractorZip', Zip) {
+	archiveBaseName = 'cshud-extractor'
+	from('extract-assets.bat')
+	from('LICENSE')
+	from('tools/README.txt')
+	from('tools') {
+		into 'tools'
+		exclude '__pycache__', 'README.txt'
+	}
+}
+assemble.dependsOn extractorZip
