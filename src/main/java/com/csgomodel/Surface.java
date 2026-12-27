@@ -1,14 +1,16 @@
 package com.csgomodel;
 
-import com.mojang.blaze3d.GpuFormat;
-import com.mojang.blaze3d.pipeline.BindGroupLayout;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.GpuDevice;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.AddressMode;
-import com.mojang.blaze3d.textures.FilterMode;
-import com.mojang.blaze3d.textures.GpuSampler;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.UniformType;
+import com.mojang.renderpearl.api.textures.AddressMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuSampler;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
@@ -35,8 +37,9 @@ final class Surface {
 			.withVertexShader(id("core/surface"))
 			.withFragmentShader(id("core/surface"))
 			.withBindGroupLayout(BindGroupLayouts.SAMPLER1)
-			.withBindGroupLayout(BindGroupLayout.builder().withSampler("DetailSampler").build())
+			.withBindGroupLayout(BindGroupLayout.builder().withUniform("DetailSampler", UniformType.COMBINED_IMAGE_SAMPLER).build())
 			.withCull(false)
+			.withColorTargetState(ColorTargetState.DEFAULT)
 			.build();
 
 	private static @Nullable Boolean works;
@@ -52,7 +55,7 @@ final class Surface {
 	static boolean works() {
 		if (works == null) {
 			try {
-				works = RenderSystem.getDevice().precompilePipeline(PIPELINE).isValid();
+				works = RenderSystem.getCompiledPipelineNullable(PIPELINE) != null;
 			} catch (RuntimeException e) {
 				CsgoModelClient.LOGGER.warn("[cshud] surfaces", e);
 				works = false;

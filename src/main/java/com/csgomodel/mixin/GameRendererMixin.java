@@ -5,7 +5,6 @@ import com.csgomodel.WorldColours;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.resource.CrossFrameResourcePool;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import org.spongepowered.asm.mixin.Final;
@@ -25,8 +24,8 @@ public abstract class GameRendererMixin {
 	@Final
 	private RenderTarget mainRenderTarget;
 
-	@Inject(method = "render(Lnet/minecraft/client/DeltaTracker;Z)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;doEntityOutline()V", shift = At.Shift.AFTER))
-	private void cshud$colours(DeltaTracker deltaTracker, boolean advanceGameTime, CallbackInfo ci) {
+	@Inject(method = "render()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;blitEntityOutline()V", shift = At.Shift.AFTER))
+	private void cshud$colours(CallbackInfo ci) {
 		WorldColours.apply(mainRenderTarget, resourcePool);
 	}
 

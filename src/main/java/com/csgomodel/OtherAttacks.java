@@ -2,7 +2,9 @@ package com.csgomodel;
 
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 /** Notices when another player swings or shoots, from what the server lets everybody see: the arm, and an item in use. */
 final class OtherAttacks {
@@ -12,13 +14,15 @@ final class OtherAttacks {
 	private static final int SHORTEST_DRAW = 3;
 
 	private int lastUpdate = -OLD_TICKS;
-	private boolean wasSwinging, wasUsing, swung, shot;
-	private int lastSwing, usedFor;
+	private boolean wasUsing, swung, shot;
+	private int usedFor;
+	/** Each swing has one of its own. */
+	private LivingEntity.@Nullable SwingDescription lastSwing;
 
 	void update(AbstractClientPlayer player) {
-		swung = player.swinging && (!wasSwinging || player.swingTime < lastSwing);
-		wasSwinging = player.swinging;
-		lastSwing = player.swingTime;
+		LivingEntity.SwingDescription swing = player.getCurrentSwing();
+		swung = swing != null && swing != lastSwing;
+		lastSwing = swing;
 		boolean using = player.isUsingItem() && player.getUsedItemHand() == InteractionHand.MAIN_HAND;
 		shot = wasUsing && !using && usedFor >= SHORTEST_DRAW;
 		usedFor = using ? player.getTicksUsingItem() : 0;

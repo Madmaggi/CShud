@@ -1,27 +1,28 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
 // The game's two lights, its lightmap, overlay and fog, but computed for every point with the relief, the roughness, the
 // metal and the crevices of CS2's materials, where the game only knows a colour. Never brighter than the light there.
 
-#moj_import <minecraft:fog.glsl>
-#moj_import <minecraft:dynamictransforms.glsl>
+#include <minecraft:fog.glsl>
+#include <minecraft:dynamictransforms.glsl>
 
 uniform sampler2D Sampler0;
 uniform sampler2D DetailSampler;
 
-in float sphericalVertexDistance;
-in float cylindricalVertexDistance;
-in vec4 vertexColor;
-in vec4 lightMapColor;
-in vec4 overlayColor;
-in vec2 texCoord0;
-in vec3 place;
-in vec3 facing;
-in vec3 toEye;
-flat in vec3 light0;
-flat in vec3 light1;
+layout(location = 0) in float sphericalVertexDistance;
+layout(location = 1) in float cylindricalVertexDistance;
+layout(location = 2) in vec4 vertexColor;
+layout(location = 3) in vec4 lightMapColor;
+layout(location = 4) in vec4 overlayColor;
+layout(location = 5) in vec2 texCoord0;
+layout(location = 6) in vec3 place;
+layout(location = 7) in vec3 facing;
+layout(location = 8) in vec3 toEye;
+layout(location = 9) flat in vec3 light0;
+layout(location = 10) flat in vec3 light1;
 
-out vec4 fragColor;
+layout(location = 0) out vec4 fragColor;
 
 // a shiny spot of one light (GGX, with a cheap approximation of the rest)
 float shine(vec3 n, vec3 v, vec3 l, float rough) {

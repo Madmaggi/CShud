@@ -57,6 +57,6 @@ public final class Sway {
 		phase = (phase + passed / CYCLE * Mth.lerp(strength, SLOWEST, 1F)) % 1F;
 		float side = (float) Math.sin(phase * 2D * Math.PI), up = (float) Math.sin(phase * 4D * Math.PI);
 		poseStack.translate(side * SIDE * strength, (up * UP - LOWER) * strength, 0F);
-		poseStack.mulPose(Axis.ZP.rotationDegrees(-side * ROLL * strength));
+		poseStack.rotate(Axis.ZP.rotationDegrees(-side * ROLL * strength));
 	}
 }

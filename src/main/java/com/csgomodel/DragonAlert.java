@@ -54,10 +54,10 @@ public final class DragonAlert {
 
 	/** Only looks at it: the game draws the flames as always. */
 	public static void particles(ClientboundLevelParticlesPacket packet) {
-		if (!ModConfig.dragonAlert || packet.getParticle().getType() != ParticleTypes.FLAME || packet.getCount() != 20 || packet.getY() != 19D
-				|| packet.getXDist() != 2F || packet.getYDist() != 3F || packet.getZDist() != 2F || packet.getMaxSpeed() != 0F
-				|| packet.getX() % 1D != 0D || packet.getZ() % 1D != 0D || !"M7".equals(Dungeon.floor()) && !Dungeon.pretend) return;
-		Dragons dragon = Dragons.at(packet.getX(), packet.getZ());
+		if (!ModConfig.dragonAlert || packet.particle().getType() != ParticleTypes.FLAME || packet.count() != 20 || packet.y() != 19D
+				|| packet.xDist() != 2F || packet.yDist() != 3F || packet.zDist() != 2F || packet.xMaxSpeed() != 0F || packet.yMaxSpeed() != 0F || packet.zMaxSpeed() != 0F
+				|| packet.x() % 1D != 0D || packet.z() % 1D != 0D || !"M7".equals(Dungeon.floor()) && !Dungeon.pretend) return;
+		Dragons dragon = Dragons.at(packet.x(), packet.z());
 		if (dragon == null || coming.containsKey(dragon) || dragon.isAlive() || there.containsKey(dragon) && ago(there.get(dragon)) < LEFTOVER) return;
 		coming.put(dragon, COMING);
 	}

@@ -238,7 +238,7 @@ final class Parts {
 	/** @param outline colour of the game's glowing effect, 0 without it */
 	private static void draw(Part part, PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay, int alpha, int outline) {
 		RenderType surface = alpha < 0xFF || !ModConfig.surfaces ? null : surfaces.get(part.texture());
-		RenderType type = alpha < 0xFF ? RenderTypes.entityTranslucentCullItemTarget(part.texture()) : surface != null && Surface.works() ? surface : RenderTypes.entityCutout(part.texture());
+		RenderType type = alpha < 0xFF ? RenderTypes.entityTranslucentCull(part.texture()) : surface != null && Surface.works() ? surface : RenderTypes.entityCutout(part.texture());
 		submit(part, poseStack, collector, type, light, overlay, alpha << 24 | 0xFFFFFF);
 		if (outline != 0 && type.outline().isPresent()) { // as the game does it for its own models
 			submit(part, poseStack, collector, type.outline().get(), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, outline);

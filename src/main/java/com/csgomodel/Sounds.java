@@ -542,9 +542,11 @@ public final class Sounds {
 		}
 
 		@Override
-		public WeighedSoundEvents resolve(SoundManager manager) {
+		public WeighedSoundEvents getOrResolve(SoundManager manager) {
+			if (soundEvent != null) return soundEvent;
 			sound = new Sound(identifier, ConstantFloat.of(1F), ConstantFloat.of(1F), 1, Sound.Type.FILE, !brief, false, 16);
-			return new WeighedSoundEvents(identifier, null); // no subtitle
+			soundEvent = new WeighedSoundEvents(identifier, null); // no subtitle
+			return soundEvent;
 		}
 
 		@Override

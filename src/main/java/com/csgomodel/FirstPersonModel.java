@@ -103,10 +103,10 @@ public final class FirstPersonModel {
 		// vanilla's hands trail a little behind the view
 		float xBob = Mth.lerp(partialTick, player.xBobO, player.xBob);
 		float yBob = Mth.lerp(partialTick, player.yBobO, player.yBob);
-		poseStack.mulPose(Axis.XP.rotationDegrees((player.getViewXRot(partialTick) - xBob) * 0.1F));
-		poseStack.mulPose(Axis.YP.rotationDegrees((player.getViewYRot(partialTick) - yBob) * 0.1F));
+		poseStack.rotate(Axis.XP.rotationDegrees((player.getViewXRot(partialTick) - xBob) * 0.1F));
+		poseStack.rotate(Axis.YP.rotationDegrees((player.getViewYRot(partialTick) - yBob) * 0.1F));
 		poseStack.scale(player.getMainArm() == HumanoidArm.LEFT ? -SIZE : SIZE, SIZE, 1F);
-		poseStack.mulPose(Axis.YP.rotationDegrees(180F)); // the model looks to +Z, the view to -Z
+		poseStack.rotate(Axis.YP.rotationDegrees(180F)); // the model looks to +Z, the view to -Z
 		if (!player.isInvisible()) { // as vanilla: only the item is seen then
 			Skins.Worn look = Skins.arms(Skins.own(assets));
 			look.skinner().skin(world);

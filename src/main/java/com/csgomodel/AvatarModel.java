@@ -172,21 +172,21 @@ public final class AvatarModel {
 				case EAST -> 180F;
 				default -> 0F;
 			};
-			poseStack.mulPose(Axis.YP.rotationDegrees(angle));
-			poseStack.mulPose(Axis.ZP.rotationDegrees(90F));
-			poseStack.mulPose(Axis.YP.rotationDegrees(90F));
+			poseStack.rotate(Axis.YP.rotationDegrees(angle));
+			poseStack.rotate(Axis.ZP.rotationDegrees(90F));
+			poseStack.rotate(Axis.YP.rotationDegrees(90F));
 			return;
 		}
-		poseStack.mulPose(Axis.YP.rotationDegrees(-yaw));
+		poseStack.rotate(Axis.YP.rotationDegrees(-yaw));
 		if (whole) return;
 		if (state.deathTime > 0F) {
 			float fall = Math.min(1F, Mth.sqrt(Math.max(0F, (state.deathTime - 1F) / 20F * 1.6F)));
-			poseStack.mulPose(Axis.ZP.rotationDegrees(-fall * 90F));
+			poseStack.rotate(Axis.ZP.rotationDegrees(-fall * 90F));
 		} else if (state.isFallFlying) {
-			if (!state.isAutoSpinAttack) poseStack.mulPose(Axis.XP.rotationDegrees(state.fallFlyingScale() * (90F + state.xRot)));
-			if (state.shouldApplyFlyingYRot) poseStack.mulPose(Axis.YP.rotation(state.flyingYRot));
+			if (!state.isAutoSpinAttack) poseStack.rotate(Axis.XP.rotationDegrees(state.fallFlyingScale() * (90F + state.xRot)));
+			if (state.shouldApplyFlyingYRot) poseStack.rotate(Axis.YP.rotation(state.flyingYRot));
 		} else if (state.swimAmount > 0F) {
-			poseStack.mulPose(Axis.XP.rotationDegrees(state.swimAmount * (state.isInWater ? 90F + state.xRot : 90F)));
+			poseStack.rotate(Axis.XP.rotationDegrees(state.swimAmount * (state.isInWater ? 90F + state.xRot : 90F)));
 			if (state.isVisuallySwimming) poseStack.translate(0F, -1F, -0.3F);
 		}
 	}
@@ -196,11 +196,11 @@ public final class AvatarModel {
 		Vector3f at = world[hand].getTranslation(new Vector3f());
 		poseStack.pushPose();
 		poseStack.translate(at.x, at.y, at.z);
-		poseStack.mulPose(world[hand].getUnnormalizedRotation(new Quaternionf()).normalize().mul(correction));
+		poseStack.rotate(world[hand].getUnnormalizedRotation(new Quaternionf()).normalize().mul(correction));
 		poseStack.translate(0F, 1F / 16F, -1.5F / 16F); // from the wrist into the palm
 		if (hold != null) {
 			poseStack.translate(hold.x / 16F, hold.y / 16F, hold.z / 16F);
-			poseStack.mulPose(new Quaternionf().rotationXYZ((float) Math.toRadians(hold.turnX), (float) Math.toRadians(hold.turnY), (float) Math.toRadians(hold.turnZ)));
+			poseStack.rotate(new Quaternionf().rotationXYZ((float) Math.toRadians(hold.turnX), (float) Math.toRadians(hold.turnY), (float) Math.toRadians(hold.turnZ)));
 			poseStack.scale(hold.size, hold.size, hold.size);
 		}
 		item.submit(poseStack, collector, light, OverlayTexture.NO_OVERLAY, outline);

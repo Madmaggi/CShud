@@ -51,7 +51,7 @@ public final class FallenBody {
 		look.skinner().skin(world);
 		poseStack.pushPose();
 		poseStack.scale(state.scale, state.scale, state.scale);
-		poseStack.mulPose(Axis.YP.rotationDegrees(-state.bodyRot));
+		poseStack.rotate(Axis.YP.rotationDegrees(-state.bodyRot));
 		Parts.drawSkinned(look.skinner(), look.textures(), poseStack, collector, state.lightCoords, LivingEntityRenderer.getOverlayCoords(state, 0F), state.isInvisible ? 0x26 : 0xFF, state.outlineColor);
 		poseStack.popPose();
 	}

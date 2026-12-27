@@ -13,16 +13,16 @@
 		"EntityMixin",
 		"EntityRenderDispatcherMixin",
 		"EntityRendererInvoker",
+		"FirstPersonHandsMixin",
 		"GameRendererMixin",
 		"HudAccessor",
 		"HudMixin",
-		"ItemInHandRendererMixin",
 		"LivingEntityMixin",
 		"LivingEntityRendererMixin",
-		"LocalPlayerMixin",
 		"MinecraftMixin",
 		"MultiPlayerGameModeMixin",
 		"SoundBufferLibraryMixin",
+		"SwingMixin",
 		"ToastManagerMixin"
 	],
 	"injectors": {
