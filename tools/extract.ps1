@@ -1,6 +1,7 @@
-# Takes what CSHUD shows and plays out of your own copy of CS2. Started by extract-assets.bat. CS2 is only read.
+# Takes what CSHUD shows and plays out of your own copy of CS2. CS2 is only read.
+# Started by extract-assets.bat, or by cshud-assets.bat (-Single), which is all of this in one file in the "mods" folder.
 # Everything can also be given: extract-assets.bat -Cs2 "D:\..." -Blender "D:\..." -Game "C:\...\.minecraft" -Yes
-param([string] $Cs2, [string] $Blender, [string] $Game, [switch] $Yes)
+param([string] $Cs2, [string] $Blender, [string] $Game, [switch] $Yes, [string] $Single)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'find.ps1')
@@ -18,7 +19,7 @@ $Downloads = @{
 function Stop-With([string] $text) { throw (New-Object InvalidOperationException $text) }
 
 function Ask-Yes([string] $question) {
-	if ($Yes) { return $true }
+	if ($Yes -or $script:agreed) { return $true }
 	(Read-Host "$question [Y/n]") -notmatch '^\s*n'
 }
 
@@ -81,6 +82,7 @@ function Choose([string[]] $choices) {
 }
 
 $script:step = 0
+$script:agreed = $false
 function Invoke-Step([string] $title, [string] $name, [string] $program, [string[]] $arguments) {
 	$script:step++
 	Write-Host ("[{0}/9] {1}..." -f $script:step, $title) -NoNewline
@@ -97,6 +99,14 @@ function Invoke-Step([string] $title, [string] $name, [string] $program, [string
 	Write-Host (' {0:0} s' -f $clock.Elapsed.TotalSeconds)
 }
 
+# The game folder that the single file has been put into, or nothing
+function Get-FolderOf([string] $file) {
+	$folder = [IO.Path]::GetDirectoryName($file).TrimEnd('\')
+	if ([IO.Path]::GetFileName($folder) -eq 'mods') { return [IO.Path]::GetDirectoryName($folder) }
+	if ([IO.Directory]::Exists("$folder\mods")) { return $folder }
+	$null
+}
+
 function Copy-Into([string] $folder) {
 	$target = Join-Path $folder 'csmodels'
 	# files of the same name are replaced, any others in there stay
@@ -111,8 +121,6 @@ try {
 	Write-Host 'CS2 is only read. The result is for yourself: it belongs to Valve, so please do not share it.'
 	Write-Host ''
 	if (![Environment]::Is64BitOperatingSystem) { Stop-With 'This needs a 64-bit Windows.' }
-
-	if ($Root.Length -gt 95) { Stop-With "The path of this folder is too long for Windows. Move it to a short one such as C:\cshud and start again." }
 
 	Write-Host 'Looking for CS2...'
 	$cs2Folder = Find-Cs2
@@ -132,9 +140,30 @@ try {
 	$viewer = Join-Path $Programs 'viewer\Source2Viewer-CLI.exe'
 
 	$need = 3GB
-	if (!$blenderFolder) { $need += 2GB }
+	if (!$blenderFolder) {
+		$need += 2GB
+		if ($Root.Length -gt 95) { Stop-With "Blender 5.0 cannot be unpacked in $Root, because the path is too long for Windows. Install it from https://www.blender.org/download/releases/5-0/ and start again." }
+	}
 	$space = (New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($Root))).AvailableFreeSpace
 	if ($space -lt $need) { Stop-With ("The drive of this folder has {0:0.0} GB free, {1:0} GB are needed. Move this folder to another drive and start again." -f ($space / 1GB), ($need / 1GB)) }
+
+	if ($Single) {
+		if (!$Game) { $Game = Get-FolderOf $Single }
+		$loads = @()
+		if (!$blenderFolder) { $loads += 'Blender 5.0.1 from blender.org (383 MB)' }
+		if (!(Test-Path -LiteralPath $viewer)) { $loads += 'Source 2 Viewer 21.2 from GitHub (65 MB)' }
+		Write-Host ''
+		Write-Host 'This will:'
+		foreach ($load in $loads) { Write-Host "  - download $load, only for now" }
+		Write-Host '  - read the models, sounds and pictures from your CS2'
+		if ($Game) { Write-Host "  - put them into $Game\csmodels" } else { Write-Host '  - ask for your Minecraft folder and put them there' }
+		Write-Host '  - delete the temporary files and this .bat when all is done'
+		if (!(Ask-Yes 'Start?')) {
+			if ((Split-Path $Root -Leaf) -eq 'cshud-extractor-temp' -and !(Test-Path -LiteralPath $Programs)) { Remove-Item -LiteralPath $Root -Recurse -Force }
+			Stop-With 'Nothing was changed.'
+		}
+		$script:agreed = $true
+	}
 
 	if ($blenderFolder) { Write-Host "  $blenderFolder" -ForegroundColor Green }
 	else {
@@ -204,7 +233,11 @@ try {
 	if ($target) {
 		if (![IO.Directory]::Exists("$target\mods")) { Stop-With "There is no `"mods`" folder in $target. The files are in $Ready" }
 		Copy-Into $target
-	} else { Write-Host "Not copied. The files are in $Ready - copy what is in it into a folder `"csmodels`" next to `"mods`"." }
+		if ($Single -and (Split-Path $Root -Leaf) -eq 'cshud-extractor-temp') {
+			try { Remove-Item -LiteralPath $Root -Recurse -Force; Write-Host 'The temporary files are deleted. This .bat is deleted when the window closes.' }
+			catch { Write-Host "Some temporary files could not be deleted: $Root" -ForegroundColor Yellow }
+		}
+	} elseif ($Single) { Stop-With "Not copied. The files are in $Ready" } else { Write-Host "Not copied. The files are in $Ready - copy what is in it into a folder `"csmodels`" next to `"mods`"." }
 	exit 0
 } catch {
 	Write-Host ''

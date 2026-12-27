@@ -44,17 +44,21 @@ Some parts are still a **grey area** of Hypixel's rules, because they show thing
 
 They belong to Valve, so **they are not included**. The HUD works without them, but the avatars, CS Items and CS2's sounds and pictures are missing.
 
-If CS2 is installed on your computer, `extract-assets.bat` takes them out of your own copy:
+If CS2 is installed on your computer, `cshud-assets.bat` takes them out of your own copy:
 
-1. Download the `cshud-extractor` .zip from the [Discord server](https://discord.gg/brD8xNNY8r) and unpack the whole .zip, best into a short path such as `C:\cshud`.
-2. Double-click `extract-assets.bat`.
-3. Choose your Minecraft folder when it asks, then restart Minecraft.
+1. Get `cshud-assets.bat` from the [Discord server](https://discord.gg/brD8xNNY8r) and put it into the `mods` folder of your Minecraft profile.
+2. Double-click it and press Enter to agree.
+3. Wait until it is done, then restart Minecraft.
 
-It takes three to ten minutes and needs Windows and 3 GB of free space, or 5 GB without Blender. CS2 is only read. Please do not share the result.
+It puts the assets into `csmodels` next to `mods`, then deletes its temporary files and itself. If something fails, it stays and can be started again.
+
+It takes three to ten minutes and needs 64-bit Windows and 3 GB of free space, or 5 GB without Blender. CS2 is only read. Please do not share the result.
 
 **CS2 on another drive is found by itself.** The tool asks Steam for all of its library folders and then looks through every drive. If that is not enough, it asks you: in Steam, right-click Counter-Strike 2 > Manage > Browse local files, and drag that folder into the window.
 
-It uses [Blender](https://www.blender.org/) 5.0 and [Source 2 Viewer](https://github.com/ValveResourceFormat/ValveResourceFormat). If they are missing, it offers to download them from their official pages into its own folder. Nothing gets installed.
+It uses [Blender](https://www.blender.org/) 5.0 and [Source 2 Viewer](https://github.com/ValveResourceFormat/ValveResourceFormat). If they are missing, it downloads them from their official pages after you agree, and deletes them at the end. Nothing gets installed.
+
+The file is plain text: open it in Notepad to see all that it does.
 
 <details>
 <summary>Problems and options</summary>
@@ -62,7 +66,7 @@ It uses [Blender](https://www.blender.org/) 5.0 and [Source 2 Viewer](https://gi
 - **CS2 is not complete**: let Steam finish its update, or verify the files in Steam.
 - **A step failed**: the window names a log file that tells why. You can simply start the tool again.
 - **Files are missing at the end**: an update of CS2 may have moved them. Look for a newer version on [Discord](https://discord.gg/brD8xNNY8r).
-- Everything can be given beforehand, then nothing is asked:
+- With a copy of this repository, `extract-assets.bat` does the same and keeps its files. Everything can be given beforehand, then nothing is asked:
 
 ```
 extract-assets.bat -Cs2 "D:\SteamLibrary" -Game "C:\path\to\.minecraft" -Yes
@@ -80,7 +84,7 @@ With JDK 25 as `JAVA_HOME`:
 gradlew.bat build
 ```
 
-The mod is in `build/libs`, the extractor in `build/distributions`.
+The mod is in `build/libs`, `cshud-assets.bat` in `build/distributions`.
 
 ## Thanks
 

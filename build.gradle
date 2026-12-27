@@ -41,15 +41,19 @@ java {
 	targetCompatibility = JavaVersion.VERSION_25
 }
 
-// what is needed to take the assets out of CS2, without the source of the mod
-def extractorZip = tasks.register('extractorZip', Zip) {
-	archiveBaseName = 'cshud-extractor'
-	from('extract-assets.bat')
-	from('LICENSE')
-	from('tools/README.txt')
-	from('tools') {
-		into 'tools'
-		exclude '__pycache__', 'README.txt'
+// everything that takes the assets out of CS2 in one .bat, as plain text that anyone can read
+def assetsBat = tasks.register('assetsBat') {
+	def head = file('tools/single-file.bat')
+	def scripts = files('LICENSE') + fileTree('tools') {
+		include '*.ps1', '*.py', 'expected-files.txt'
+	}
+	def result = layout.buildDirectory.file('distributions/cshud-assets.bat')
+	inputs.files(head, scripts)
+	outputs.file(result)
+	doLast {
+		def text = new StringBuilder(head.getText('US-ASCII'))
+		scripts.files.sort { it.name }.each { text << "\n::::file ${it.name}\n" << it.getText('US-ASCII') }
+		result.get().asFile.bytes = text.toString().replace('\r\n', '\n').replace('\n', '\r\n').getBytes('US-ASCII')
 	}
 }
-assemble.dependsOn extractorZip
+assemble.dependsOn assetsBat
