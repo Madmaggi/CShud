@@ -6,7 +6,7 @@
 - **Minecraft 26.2, Fabric, client-side.** Nobody else has to install it.
 - **CS2 looks and sounds on top**, if you own CS2.
 
-**Downloads, help and bug reports: [Discord](https://discord.gg/brD8xNNY8r)**
+**Download the mod: [Releases](../../releases)** | **CS2 asset tool, help and bug reports: [Discord](https://discord.gg/brD8xNNY8r)**
 
 In development. Not affiliated with or endorsed by Hypixel, Valve or Mojang.
 
@@ -29,7 +29,7 @@ Some parts are still a **grey area** of Hypixel's rules, because they show thing
 ## Install
 
 1. Install Minecraft 26.2 with [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer.
-2. Put [Fabric API](https://modrinth.com/mod/fabric-api) and the CSHUD jar from the [Discord server](https://discord.gg/brD8xNNY8r) into the `mods` folder.
+2. Put [Fabric API](https://modrinth.com/mod/fabric-api) and the CSHUD jar from [Releases](../../releases) into the `mods` folder.
 3. Join Hypixel, enter a dungeon and type `/cshud` for the settings.
 4. Turn off the same HUD parts in your other SkyBlock mods, or they show twice.
 
@@ -46,7 +46,7 @@ They belong to Valve, so **they are not included**. The HUD works without them, 
 
 If CS2 is installed on your computer, `cshud-assets.bat` takes them out of your own copy:
 
-1. Get `cshud-assets.bat` from the [Discord server](https://discord.gg/brD8xNNY8r) and put it into the `mods` folder of your Minecraft profile.
+1. Download `cshud-assets.bat` from the [Discord server](https://discord.gg/brD8xNNY8r), the only place where it is handed out, and put it into the `mods` folder of your Minecraft profile.
 2. Double-click it and press Enter to agree.
 3. Wait until it is done, then restart Minecraft.
 
@@ -66,12 +66,6 @@ The file is plain text: open it in Notepad to see all that it does.
 - **CS2 is not complete**: let Steam finish its update, or verify the files in Steam.
 - **A step failed**: the window names a log file that tells why. You can simply start the tool again.
 - **Files are missing at the end**: an update of CS2 may have moved them. Look for a newer version on [Discord](https://discord.gg/brD8xNNY8r).
-- With a copy of this repository, `extract-assets.bat` does the same and keeps its files. Everything can be given beforehand, then nothing is asked:
-
-```
-extract-assets.bat -Cs2 "D:\SteamLibrary" -Game "C:\path\to\.minecraft" -Yes
-```
-
 - The notice for the mimic has no picture of it, and the cards for keys and blessings use CS2's own signs. For your own pictures, see `tools/prepare_mimic.py` and `tools/prepare_icons.py`.
 
 </details>
@@ -84,7 +78,7 @@ With JDK 25 as `JAVA_HOME`:
 gradlew.bat build
 ```
 
-The mod is in `build/libs`, `cshud-assets.bat` in `build/distributions`.
+The mod is in `build/libs`.
 
 ## Thanks
 
