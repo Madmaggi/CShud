@@ -1,0 +1,6 @@
+{
+	"providers": [
+		{ "type": "ttf", "file": "cshud:barlow_bold.ttf", "size": 9, "oversample": 3 },
+		{ "type": "reference", "id": "minecraft:default" }
+	]
+}

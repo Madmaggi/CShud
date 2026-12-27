@@ -1,0 +1,33 @@
+{
+	"required": true,
+	"package": "com.csgomodel.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"BossHealthOverlayAccessor",
+		"CameraMixin",
+		"ChatComponentMixin",
+		"ChatScreenMixin",
+		"ClientCommonPacketListenerImplMixin",
+		"ClientPacketListenerMixin",
+		"EntityMixin",
+		"EntityRendererInvoker",
+		"GameRendererMixin",
+		"HudAccessor",
+		"HudMixin",
+		"ItemInHandRendererMixin",
+		"LivingEntityMixin",
+		"LivingEntityRendererMixin",
+		"LocalPlayerMixin",
+		"MinecraftMixin",
+		"MultiPlayerGameModeMixin",
+		"PlayerTabOverlayAccessor",
+		"SoundBufferLibraryMixin",
+		"ToastManagerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

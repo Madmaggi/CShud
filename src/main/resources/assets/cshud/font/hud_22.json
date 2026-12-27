@@ -1,0 +1,5 @@
+{
+	"providers": [
+		{ "type": "ttf", "file": "cshud:barlow_bold.ttf", "size": 22, "oversample": 1 }
+	]
+}

@@ -1,0 +1,12 @@
+.gradle/
+build/
+out/
+run/
+.idea/
+*.iml
+bin/
+
+# What is taken out of CS2 belongs to Valve: never in git, never in the jar
+assets-local/
+
+__pycache__/
