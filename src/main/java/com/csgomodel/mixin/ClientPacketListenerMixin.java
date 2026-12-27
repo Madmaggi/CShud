@@ -1,6 +1,7 @@
 package com.csgomodel.mixin;
 
 import com.csgomodel.ActionBar;
+import com.csgomodel.Arrows;
 import com.csgomodel.BossTimers;
 import com.csgomodel.DragonAlert;
 import com.csgomodel.DungeonTexts;
@@ -53,7 +54,7 @@ public abstract class ClientPacketListenerMixin {
 			BossTimers.sound(sound.value(), volume, pitch);
 			SevenRecorder.sound(sound.value(), volume, pitch);
 		});
-		if (!Sounds.arrow(x, y, z, sound.value()) && !Sounds.hurt(x, y, z, sound.value()) && !MateSteps.replace(x, y, z, sound.value(), source)) original.call(level, except, x, y, z, sound, source, volume, pitch, seed);
+		if (!Sounds.arrow(x, y, z, sound.value()) && !Arrows.isSilent(x, y, z, sound.value()) && !Sounds.hurt(x, y, z, sound.value()) && !MateSteps.replace(x, y, z, sound.value(), source)) original.call(level, except, x, y, z, sound, source, volume, pitch, seed);
 	}
 
 	@Inject(method = "setActionBarText(Lnet/minecraft/network/protocol/game/ClientboundSetActionBarTextPacket;)V", at = @At("HEAD"), order = 1)

@@ -20,6 +20,7 @@ public final class CsgoModelClient implements ClientModInitializer {
 		Inspect.register();
 		Sounds.register();
 		Scope.register();
+		Arrows.register();
 		RoomState.register();
 		GameHud.register();
 		DungeonTexts.register();

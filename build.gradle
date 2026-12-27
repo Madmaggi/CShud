@@ -56,4 +56,11 @@ def assetsBat = tasks.register('assetsBat') {
 		result.get().asFile.bytes = text.toString().replace('\r\n', '\n').replace('\n', '\r\n').getBytes('US-ASCII')
 	}
 }
-assemble.dependsOn assetsBat
+
+// what is handed out: the mod and the .bat, both for the folder "mods"
+def release = tasks.register('release', Zip) {
+	archiveBaseName = 'cshud'
+	from(tasks.named('jar'))
+	from(assetsBat)
+}
+assemble.dependsOn release

@@ -506,6 +506,7 @@ final class SettingsScreen extends CsScreen {
 				if (Settings.TABS.get(tab).name().equals("Cosmetic")) {
 					Loadout.clear();
 					Settings.SWAY.reset();
+					Settings.ARROWS.reset();
 				}
 				save();
 				Sounds.menu(Sounds.Cue.MENU_PICK);

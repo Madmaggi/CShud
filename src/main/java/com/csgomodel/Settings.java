@@ -130,8 +130,9 @@ final class Settings {
 	private static final String GREY = " A grey area in Hypixel's rules.";
 	private static final List<String> OFF_ON = CsScreen.OFF_ON;
 
-	/** On the screen of the items. */
+	/** Both are on the screen of the items. */
 	static final Option SWAY = onOff("Weapon sway", "Arms and weapons sway a little as you walk, as in CS2", () -> ModConfig.sway, on -> ModConfig.sway = on);
+	static final Option ARROWS = onOff("Hide arrows", "Your own arrows and their sounds are hidden while your bow is a CS2 gun", () -> ModConfig.hideArrows, on -> ModConfig.hideArrows = on);
 
 	/** What needs them says so in place of its help while there are none. */
 	static final String NO_MODELS = "Not available: there are no CS2 models in the folder csmodels.";

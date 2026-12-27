@@ -28,6 +28,8 @@ final class ModConfig {
 	static boolean avatar = false;
 	/** The arms and weapons in first person sway with the steps as in CS2, whatever the game's own view bobbing is set to. */
 	static boolean sway = true;
+	/** While a CS2 gun is in the hand, the own arrows are neither seen nor heard. */
+	static boolean hideArrows = true;
 	/** The models with the relief, roughness and metal of CS2's materials (else only their colours). */
 	static boolean surfaces = false;
 	/** Sounds of the own knife, gun and steps (only where the mod is active), and their volume in percent. */
@@ -109,6 +111,7 @@ final class ModConfig {
 					flag("leaps", "Floor 7: how many of your team have leaped to you, also behind walls. A grey area in Hypixel's rules", () -> leaps, on -> leaps = on))),
 			new Page("models", "Models and effects (Cosmetic). They need the CS2 models. The weapons for items are in itemswapper.txt", List.of(
 					flag("sway", "Arms and weapon sway a little as you walk, as in CS2. The view does not move. false follows Minecraft's View Bobbing", () -> sway, on -> sway = on),
+					flag("hideArrows", "Your own arrows and their sounds are hidden while your bow is a CS2 gun. Those of others stay", () -> hideArrows, on -> hideArrows = on),
 					flag("avatar", "Yourself, seen from outside", () -> avatar, on -> avatar = on),
 					flag("team", "Your team, on your screen only. Hitboxes and name tags stay the same. A grey area in Hypixel's rules", () -> team, on -> team = on),
 					flag("effects", "The start of a run and deaths look and sound like CS2: colors, sounds, banners (need hud = true in general.txt) and your fallen body", () -> effects, on -> effects = on),

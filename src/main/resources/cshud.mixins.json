@@ -3,6 +3,7 @@
 	"package": "com.csgomodel.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"AbstractArrowMixin",
 		"BossHealthOverlayAccessor",
 		"CameraMixin",
 		"ChatComponentMixin",
@@ -10,6 +11,7 @@
 		"ClientCommonPacketListenerImplMixin",
 		"ClientPacketListenerMixin",
 		"EntityMixin",
+		"EntityRenderDispatcherMixin",
 		"EntityRendererInvoker",
 		"GameRendererMixin",
 		"HudAccessor",

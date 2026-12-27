@@ -23,7 +23,7 @@ import java.util.Map;
  */
 final class WeaponScreen extends CsScreen {
 	static final String NAME = "CS Items";
-	private static final int TOP = 64, ABOUT = 44, ADD = 104 + ABOUT + 56, FOOT = 96, COLUMN = 1060, INSET = 64, ROW = 64, LINE_ROW = 52, HOTBAR = 9;
+	private static final int TOP = 64, ABOUT = 44, ADD = 104 + ABOUT + 56 + 60, FOOT = 96, COLUMN = 1060, INSET = 64, ROW = 64, LINE_ROW = 52, HOTBAR = 9;
 	private static final int PANEL_WIDE = 1260, PANEL_TALL = 900, EDGE = 40, PICK = 46, CELL = 62, FIRST = 158;
 	private static final float COMING = 0.3F, NEXT = 0.03F, UNFOLDING = 0.2F;
 
@@ -104,7 +104,8 @@ final class WeaponScreen extends CsScreen {
 		int wide = Math.min(px(COLUMN), screenWidth), left = (screenWidth - wide) / 2 + px(INSET), right = (screenWidth + wide) / 2 - px(INSET);
 		text("Items in this list look, move and sound like CS2 weapons in your first-person view. All other items stay as they are in Minecraft.", left, px(TOP + 28F), 17F, Weight.NORMAL, TEXT);
 		addButton(left, right);
-		sway(left, right);
+		option(Settings.SWAY, 0, left, right);
+		option(Settings.ARROWS, 1, left, right);
 		list(passed, left, right);
 		int top = screenHeight - px(FOOT), h = px(48F), y = top + (px(FOOT) - h) / 2;
 		graphics.fill(0, top, screenWidth, top + 1, 0x0DFFFFFF);
@@ -155,13 +156,13 @@ final class WeaponScreen extends CsScreen {
 	}
 
 	/** For all of them. */
-	private void sway(int left, int right) {
-		int middle = px(TOP + ABOUT + 98F), line = middle + px(30F);
-		label(Settings.SWAY.name, left, middle, 1F);
-		text(Settings.SWAY.help, left + width(Settings.SWAY.name, 18F, Weight.NORMAL) + px(24F), middle, 16F, Weight.NORMAL, 0xFF9A9A9A);
-		field("sway", "", OFF_ON, Settings.SWAY.value(), right - px(12F), middle, 0, 0, screenHeight, 1F, on -> {
-			Settings.SWAY.set(on);
-			CsgoModelClient.LOGGER.info("[cshud] {}: {}", Settings.SWAY.name, OFF_ON.get(on));
+	private void option(Settings.Option option, int row, int left, int right) {
+		int middle = px(TOP + ABOUT + 98F + 60F * row), line = middle + px(30F);
+		label(option.name, left, middle, 1F);
+		text(option.help, left + width(option.name, 18F, Weight.NORMAL) + px(24F), middle, 16F, Weight.NORMAL, 0xFF9A9A9A);
+		field(option.name, "", OFF_ON, option.value(), right - px(12F), middle, 0, 0, screenHeight, 1F, on -> {
+			option.set(on);
+			CsgoModelClient.LOGGER.info("[cshud] {}: {}", option.name, OFF_ON.get(on));
 		});
 		graphics.fill(left, line, right, line + 1, LINE);
 	}
