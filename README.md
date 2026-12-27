@@ -24,13 +24,13 @@ In development. Not affiliated with or endorsed by Hypixel, Valve or Mojang.
 
 CSHUD only changes what is on your own screen. It sends nothing to the server and does not play for you.
 
-Some parts are still a **grey area** of Hypixel's rules, because they show things that the mod works out itself: the score, the timers and the counters. Some of them are on from the start. Read [Hypixel's rules for modifications](https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications) and turn off what you do not want. You use it at your own risk.
+Some parts are still a **grey area** of Hypixel's rules, because they show things that the mod works out itself: the score, the timers and the counters. They belong to the CS2 UI, which is off until you turn it on; the score alert and the mask timers then come with it. Read [Hypixel's rules for modifications](https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications) and turn off what you do not want. You use it at your own risk.
 
 ## Install
 
 1. Install Minecraft 26.2 with [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) and the CSHUD jar from [Releases](../../releases) into the `mods` folder.
-3. Join Hypixel, enter a dungeon and type `/cshud` for the settings.
+3. Join Hypixel, type `/cshud` and turn on **CS2 UI**. **The HUD is off until you do this**, and it only shows inside dungeons.
 4. Turn off the same HUD parts in your other SkyBlock mods, or they show twice.
 
 | Command | |
@@ -52,7 +52,12 @@ If CS2 is installed on your computer, `cshud-assets.bat` takes them out of your 
 
 It puts the assets into `csmodels` next to `mods`, then deletes its temporary files and itself. If something fails, it stays and can be started again.
 
-It takes three to ten minutes and needs 64-bit Windows and 3 GB of free space. CS2 is only read. Please do not share the result.
+Your weapons and characters stay as they are until you choose:
+
+- **Weapons**: type `/csitem` and choose a class (or Everywhere), an item you carry and the CS2 weapon it should look like. This screen only opens when the assets are there.
+- **Characters**: type `/cshud` and turn on **Your avatar** under Cosmetic. You see it in third person, inside dungeons.
+
+The tool takes three to ten minutes and needs 64-bit Windows and 3 GB of free space. CS2 is only read. Please do not share the result.
 
 **CS2 on another drive is found by itself.** The tool asks Steam for all of its library folders and then looks through every drive. If that is not enough, it asks you: in Steam, right-click Counter-Strike 2 > Manage > Browse local files, and drag that folder into the window.
 

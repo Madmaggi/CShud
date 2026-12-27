@@ -37,8 +37,8 @@ final class ModConfig {
 	static int soundVolume = 50;
 	/** Of that, in percent: what goes with a message, the weapons, steps and hits, and the start and the end of a run with deaths. */
 	static int alertVolume = 100, weaponVolume = 100, stepVolume = 100, effectVolume = 100;
-	/** Health, mana, hotbar and crosshair in the style of CS2 (only where the mod is active); it replaces much of the game's own and of other mods. */
-	static boolean hud = true;
+	/** Health, mana, hotbar and crosshair in the style of CS2 (only where the mod is active); it replaces much of the game's own and of other mods, so it is off unless the user wants it. */
+	static boolean hud = false;
 	/** The dungeon's map as CS2's radar, as a part of that display. */
 	static boolean map = true;
 	/** Whether the mayor Paul gives every run 10 points; the game does not show it in a dungeon. */
