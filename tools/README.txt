@@ -21,4 +21,6 @@ to download them from their official pages into its own folder.
 If a step fails, the window names a log file that tells why. The tool can
 simply be started again. You can delete its folder when everything works.
 
+New versions, help and bug reports: https://discord.gg/brD8xNNY8r
+
 Not affiliated with or endorsed by Hypixel, Valve or Mojang.

@@ -178,7 +178,7 @@ try {
 	$missing = @(Get-Content -LiteralPath (Join-Path $PSScriptRoot 'expected-files.txt') | Where-Object { $_ -and !([IO.File]::Exists((Join-Path $Ready $_)) -and (New-Object IO.FileInfo (Join-Path $Ready $_)).Length) })
 	if ($missing) {
 		$missing | Select-Object -First 10 | ForEach-Object { Write-Host "    missing: $_" }
-		Stop-With "$($missing.Count) files are missing. An update of CS2 may have changed something; look for a newer CSHUD."
+		Stop-With "$($missing.Count) files are missing. An update of CS2 may have changed something; look for a newer version: https://discord.gg/brD8xNNY8r"
 	}
 	Write-Host 'All files are there.' -ForegroundColor Green
 	Write-Host ''

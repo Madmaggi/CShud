@@ -6,6 +6,8 @@
 - **Minecraft 26.2, Fabric, client-side.** Nobody else has to install it.
 - **CS2 looks and sounds on top**, if you own CS2.
 
+**Downloads, help and bug reports: [Discord](https://discord.gg/brD8xNNY8r)**
+
 In development. Not affiliated with or endorsed by Hypixel, Valve or Mojang.
 
 ## Features for SkyBlock dungeons
@@ -27,7 +29,7 @@ Some parts are still a **grey area** of Hypixel's rules, because they show thing
 ## Install
 
 1. Install Minecraft 26.2 with [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer.
-2. Put [Fabric API](https://modrinth.com/mod/fabric-api) and the CSHUD jar from the CSHUD Discord into the `mods` folder.
+2. Put [Fabric API](https://modrinth.com/mod/fabric-api) and the CSHUD jar from the [Discord server](https://discord.gg/brD8xNNY8r) into the `mods` folder.
 3. Join Hypixel, enter a dungeon and type `/cshud` for the settings.
 4. Turn off the same HUD parts in your other SkyBlock mods, or they show twice.
 
@@ -44,7 +46,7 @@ They belong to Valve, so **they are not included**. The HUD works without them, 
 
 If CS2 is installed on your computer, `extract-assets.bat` takes them out of your own copy:
 
-1. Download the `cshud-extractor` .zip from the CSHUD Discord and unpack the whole .zip, best into a short path such as `C:\cshud`.
+1. Download the `cshud-extractor` .zip from the [Discord server](https://discord.gg/brD8xNNY8r) and unpack the whole .zip, best into a short path such as `C:\cshud`.
 2. Double-click `extract-assets.bat`.
 3. Choose your Minecraft folder when it asks, then restart Minecraft.
 
@@ -59,7 +61,7 @@ It uses [Blender](https://www.blender.org/) 5.0 and [Source 2 Viewer](https://gi
 
 - **CS2 is not complete**: let Steam finish its update, or verify the files in Steam.
 - **A step failed**: the window names a log file that tells why. You can simply start the tool again.
-- **Files are missing at the end**: an update of CS2 may have moved them. Look for a newer CSHUD.
+- **Files are missing at the end**: an update of CS2 may have moved them. Look for a newer version on [Discord](https://discord.gg/brD8xNNY8r).
 - Everything can be given beforehand, then nothing is asked:
 
 ```
