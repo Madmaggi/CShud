@@ -149,6 +149,11 @@ public final class AttackReader {
 		return true;
 	}
 
+	/** A button was clicked in this tick or the last. */
+	static boolean hasClicked(LocalPlayer player) {
+		return within(player, lastUseTick, 2) || within(player, lastAttackTick, 2);
+	}
+
 	private static boolean within(LocalPlayer player, int tick, int ticks) {
 		int since = player.tickCount - tick;
 		return since >= 0 && since < ticks;

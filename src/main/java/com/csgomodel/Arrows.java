@@ -16,6 +16,8 @@ import java.util.ArrayDeque;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -24,8 +26,17 @@ import java.util.Set;
  * sound that tells of a hit.
  */
 public final class Arrows {
-	/** An arrow comes this near to the eyes of whoever shot it, and flies about where they look (cosine). */
-	private static final double NEAR = 5D, AHEAD = 0.8D;
+	/** An arrow is first seen up to this far on its way (blocks), and flies about where its shooter looks (cosine), from about the eyes. */
+	private static final double FIRST_SEEN = 14D, BACK = 3D, AHEAD = 0.75D, ASIDE = 2.5D;
+	/** The view is where it was when the server took the shot, this many ticks ago at most. */
+	private static final int SEEN_TICKS = 12;
+	/** Its speed may come after the arrow itself; until then it is not known whose it is. */
+	private static final int UNKNOWN_TICKS = 5;
+	private static final double STANDING = 0.1D, UNKNOWN_NEAR = 6D;
+	/** The button was held or clicked this many ticks ago at most. */
+	private static final int SHOT_TICKS = 25;
+	/** Whoever the server names as the shooter is about this near, or it is a wrong number. */
+	private static final double OWNER_NEAR = 16D;
 	/** The bow is heard this near to the own player. */
 	private static final double BOW_NEAR = 3D;
 	/** How far from the way of an arrow its hit is heard, and how many ticks it may be behind or ahead of the server's. */
@@ -33,28 +44,49 @@ public final class Arrows {
 	/** The arrow may come when another item is in the hand already, and be gone when its hit is heard. */
 	private static final int SWITCH_TICKS = 10, GONE_TICKS = 10;
 
+	private record Eye(Vec3 place, Vec3 look) {}
+
+	/** An arrow of which it is not known yet whose it is. */
+	private record Unknown(Vec3 from, int since) {}
+
 	private record Way(Vec3 from, Vec3 to, int gone) {}
 
 	private static final Set<AbstractArrow> own = Collections.newSetFromMap(new IdentityHashMap<>());
 	private static final Deque<Way> gone = new ArrayDeque<>();
-	private static int ticks, gunHeld = -SWITCH_TICKS;
+	private static final Map<AbstractArrow, Unknown> unknown = new IdentityHashMap<>();
+	private static final Deque<Eye> eyes = new ArrayDeque<>();
+	private static int ticks, gunHeld = -SWITCH_TICKS, buttonHeld = -SHOT_TICKS;
 
 	private Arrows() {}
 
 	static void register() {
 		ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> {
 			if (entity instanceof AbstractArrow arrow && !(entity instanceof ThrownTrident)) guarded(() -> {
-				if (isOwn(arrow)) own.add(arrow);
+				if (Minecraft.getInstance().player == null || !isOn() || ticks - gunHeld > SWITCH_TICKS) return;
+				unknown.put(arrow, new Unknown(arrow.position(), ticks));
+				isOwn(arrow);
 			});
 		});
 		ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
-			if (entity instanceof AbstractArrow arrow && own.remove(arrow)) gone.add(way(arrow));
+			if (!(entity instanceof AbstractArrow arrow)) return;
+			unknown.remove(arrow);
+			if (own.remove(arrow)) gone.add(way(arrow));
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> guarded(() -> {
 			ticks++;
-			if (minecraft.level == null) own.clear();
+			LocalPlayer player = minecraft.player;
+			if (minecraft.level == null || player == null) {
+				own.clear();
+				unknown.clear();
+				eyes.clear();
+				return;
+			}
+			eyes.addFirst(new Eye(player.getEyePosition(), player.getLookAngle()));
+			if (eyes.size() > SEEN_TICKS) eyes.removeLast();
+			if (minecraft.options.keyUse.isDown() || minecraft.options.keyAttack.isDown() || player.isUsingItem() || AttackReader.hasClicked(player)) buttonHeld = ticks;
 			while (!gone.isEmpty() && ticks - gone.peek().gone > GONE_TICKS) gone.remove();
-			if (minecraft.player != null && holdsGun(minecraft.player)) gunHeld = ticks;
+			if (holdsGun(player)) gunHeld = ticks;
+			for (AbstractArrow arrow : List.copyOf(unknown.keySet())) isOwn(arrow);
 		}));
 	}
 
@@ -75,15 +107,50 @@ public final class Arrows {
 		return isOn() && CsgoModelClient.areItemsActive() && Kind.of(player.getMainHandItem()) instanceof Kind kind && kind.gun;
 	}
 
-	/** The server usually tells who shot it. Where it does not, it is told by where the arrow appears and flies. */
+	/**
+	 * Whose it is, as soon as that can be told. Of the many arrows of one shot of the Terminator, Hypixel names the shooter
+	 * of one or so; for the others it sends their own number, and their speed a little later. Those are told by their way:
+	 * from the own eyes to where they look.
+	 */
 	private static boolean isOwn(AbstractArrow arrow) {
+		if (own.contains(arrow)) return true;
+		Unknown first = unknown.get(arrow);
 		LocalPlayer player = Minecraft.getInstance().player;
-		if (player == null || !holdsGun(player) && (!isOn() || ticks - gunHeld > SWITCH_TICKS)) return false;
+		if (first == null || player == null) return false;
 		Entity owner = arrow.getOwner();
-		if (owner != null) return owner == player;
+		if (owner == player) return decide(arrow, true);
+		if (owner != null && owner.position().distanceToSqr(first.from) < OWNER_NEAR * OWNER_NEAR) return decide(arrow, false);
+		if (ticks - buttonHeld > SHOT_TICKS) return decide(arrow, false);
 		Vec3 flight = arrow.getDeltaMovement();
-		return player.getEyePosition().distanceToSqr(arrow.position()) < NEAR * NEAR && isNearest(player, arrow.position())
-				&& flight.lengthSqr() > 0.01D && flight.normalize().dot(player.getLookAngle()) > AHEAD;
+		if (flight.lengthSqr() < STANDING * STANDING) flight = arrow.position().subtract(first.from);
+		if (flight.lengthSqr() < STANDING * STANDING) {
+			if (ticks - first.since > UNKNOWN_TICKS) return decide(arrow, false);
+			return player.getEyePosition().distanceToSqr(first.from) < UNKNOWN_NEAR * UNKNOWN_NEAR;
+		}
+		flight = flight.normalize();
+		double nearest = Double.MAX_VALUE;
+		for (Eye eye : eyes) nearest = Math.min(nearest, aside(eye.place, eye.look, first.from, flight));
+		nearest = Math.min(nearest, aside(player.getEyePosition(), player.getLookAngle(), first.from, flight));
+		if (nearest > ASIDE) return decide(arrow, false);
+		// someone who shoots the same way from nearer to it; many enemies are players too, but look elsewhere
+		for (AbstractClientPlayer other : Minecraft.getInstance().level.players()) {
+			if (other != player && aside(other.getEyePosition(), other.getLookAngle(), first.from, flight) < nearest) return decide(arrow, false);
+		}
+		return decide(arrow, true);
+	}
+
+	/** How far from the eyes the way of an arrow began, or the largest number if it cannot have begun there. */
+	private static double aside(Vec3 eye, Vec3 look, Vec3 arrow, Vec3 flight) {
+		Vec3 between = arrow.subtract(eye);
+		double along = between.dot(flight);
+		if (along < -BACK || along > FIRST_SEEN || look.dot(flight) < AHEAD) return Double.MAX_VALUE;
+		return between.subtract(flight.scale(along)).length();
+	}
+
+	private static boolean decide(AbstractArrow arrow, boolean mine) {
+		unknown.remove(arrow);
+		if (mine) own.add(arrow);
+		return mine;
 	}
 
 	private static boolean isNearest(LocalPlayer player, Vec3 place) {
@@ -94,7 +161,7 @@ public final class Arrows {
 
 	/** Neither drawn nor with a trail behind it. */
 	public static boolean isHidden(Entity entity) {
-		return entity instanceof AbstractArrow arrow && isOn() && own.contains(arrow);
+		return entity instanceof AbstractArrow arrow && isOn() && isOwn(arrow);
 	}
 
 	/** The server lets a sound be heard. True if it is that of an own arrow, let go or hitting something. */
