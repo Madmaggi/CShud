@@ -1,13 +1,13 @@
 """The user's own pictures for the cards of keys and blessings, for assets-local/ready/hud. prepare_victory.py ends with this.
 
-blender -b --factory-startup -P tools/prepare_icons.py
+python tools/prepare_icons.py
 
-Reads witherkey, bloodkey and blessing (.png, whatever is really in them) from assets-local/icons; Blender is used because they are WebP.
+Reads witherkey, bloodkey and blessing (.png, whatever is really in them) from assets-local/icons.
 """
 import pathlib
 
-import bpy
 import numpy as np
+from prepare_media import read_picture, write_picture
 
 folder = pathlib.Path(__file__).resolve().parent.parent / "assets-local"
 ICONS = {"witherkey": "card_wither", "bloodkey": "card_blood", "blessing": "card_blessing"}
@@ -16,11 +16,7 @@ SMALL, LARGE = 52, 156  # twice what they are on a screen 1080 high: on a card, 
 
 def read(path):
     """Rows from the top; colours times alpha."""
-    image = bpy.data.images.load(str(path))
-    width, height = image.size
-    pixels = np.empty(width * height * 4, dtype=np.float32)
-    image.pixels.foreach_get(pixels)
-    pixels = pixels.reshape(height, width, 4)[::-1].copy()
+    pixels = read_picture(path)
     pixels[..., :3] *= pixels[..., 3:]
     return pixels
 
@@ -54,14 +50,9 @@ def blurred(light, radius):
 
 
 def save(pixels, name):
-    height, width = pixels.shape[:2]
     out = pixels.copy()
     out[..., :3] /= np.maximum(out[..., 3:], 1e-6)
-    image = bpy.data.images.new(name, width, height, alpha=True)
-    image.alpha_mode = "STRAIGHT"
-    image.pixels.foreach_set(np.clip(out[::-1], 0, 1).astype(np.float32).ravel())
-    image.filepath_raw, image.file_format = str(folder / "ready" / "hud" / f"{name}.png"), "PNG"
-    image.save()
+    write_picture(out, folder / "ready" / "hud" / f"{name}.png")
 
 
 def white(light):

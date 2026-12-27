@@ -52,11 +52,11 @@ If CS2 is installed on your computer, `cshud-assets.bat` takes them out of your 
 
 It puts the assets into `csmodels` next to `mods`, then deletes its temporary files and itself. If something fails, it stays and can be started again.
 
-It takes three to ten minutes and needs 64-bit Windows and 3 GB of free space, or 5 GB without Blender. CS2 is only read. Please do not share the result.
+It takes three to ten minutes and needs 64-bit Windows and 3 GB of free space. CS2 is only read. Please do not share the result.
 
 **CS2 on another drive is found by itself.** The tool asks Steam for all of its library folders and then looks through every drive. If that is not enough, it asks you: in Steam, right-click Counter-Strike 2 > Manage > Browse local files, and drag that folder into the window.
 
-It uses [Blender](https://www.blender.org/) 5.0 and [Source 2 Viewer](https://github.com/ValveResourceFormat/ValveResourceFormat). If they are missing, it downloads them from their official pages after you agree, and deletes them at the end. Nothing gets installed.
+**Nothing gets installed.** After you agree, it downloads about 120 MB into a temporary folder and deletes it at the end: [Source 2 Viewer](https://github.com/ValveResourceFormat/ValveResourceFormat) from GitHub, and [Python](https://www.python.org/) with [NumPy](https://pypi.org/project/numpy/) and [PyAV](https://pypi.org/project/av/) from python.org and pypi.org. Each file is checked before it is used.
 
 The file is plain text: open it in Notepad to see all that it does.
 

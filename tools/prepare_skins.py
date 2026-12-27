@@ -1,6 +1,6 @@
 """Paints the knives with CS2's own finishes, for assets-local/ready/<knife>/skins; run after prepare_surfaces.py.
 
-blender -b --factory-startup -P tools/prepare_skins.py -- <Source2Viewer-CLI.exe> <pak01_dir.vpk> [knives, else all]
+python tools/prepare_skins.py <Source2Viewer-CLI.exe> <pak01_dir.vpk> [knives, else all]
 
 CS2 paints a weapon while it runs (csgo_customweapon.vfx) out of a pattern, four colours and pictures that tell where a
 knife may be painted. This does the same once, for the styles that the finishes here have. What the shader does with its
@@ -8,8 +8,8 @@ numbers cannot be read, so the mixing is worked out from the pictures: the place
 """
 import functools, math, pathlib, re, subprocess, sys, tempfile
 
-import bpy
 import numpy as np
+from prepare_media import read_picture, write_picture
 
 KNIVES = {name: f"weapons/models/knife/knife_{name}/materials/composite_inputs/knife_{name}_composite_inputs" for name in
           ("karambit", "butterfly", "bowie", "push", "skeleton", "kukri", "talon")}
@@ -17,29 +17,6 @@ PAINTS = "materials/models/weapons/customization/paints/vmats/"
 SKINS = {"fade": "aa_fade", "doppler": "am_doppler_phase2", "marble": "am_marble_fade", "tiger": "an_tiger_orange", "web": "hy_webs_knife"}
 SIZE, DETAIL = 2048, 1024
 SPRAYED, PRINTED = "5", "1"  # F_PAINT_STYLE: a fade over the length, and paint that is not metal; the others lie on the picture of the knife
-
-
-def read(path):
-    """Rows from the top."""
-    image = bpy.data.images.load(str(path), check_existing=False)
-    image.colorspace_settings.name = "Non-Color"
-    image.alpha_mode = "CHANNEL_PACKED"
-    width, height = image.size
-    pixels = np.empty(width * height * 4, dtype=np.float32)
-    image.pixels.foreach_get(pixels)
-    bpy.data.images.remove(image)
-    return pixels.reshape(height, width, 4)[::-1]
-
-
-def write(pixels, target):
-    height, width = pixels.shape[:2]
-    image = bpy.data.images.new("out", width, height, alpha=True)
-    image.colorspace_settings.name = "Non-Color"
-    image.alpha_mode = "CHANNEL_PACKED"
-    image.pixels.foreach_set(np.clip(pixels[::-1], 0, 1).astype(np.float32).ravel())
-    image.filepath_raw, image.file_format = str(target), "PNG"
-    image.save()
-    bpy.data.images.remove(image)
 
 
 def sample(picture, u, v, repeat):
@@ -74,7 +51,7 @@ class Material:
 
     @functools.lru_cache(None)
     def picture(self, name, size=0):
-        picture = read(self.folder / self.value(name))
+        picture = read_picture(self.folder / self.value(name))
         return sized(picture, size) if size else picture
 
 
@@ -135,7 +112,7 @@ def paint(knife, paint):
 
 
 def main():
-    cli, vpk, *only = sys.argv[sys.argv.index("--") + 1:]
+    cli, vpk, *only = sys.argv[1:]
     ready = pathlib.Path(__file__).resolve().parent.parent / "assets-local" / "ready"
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
@@ -146,13 +123,13 @@ def main():
                 continue
             knife = Material(tmp, inputs)
             detail = next((ready / name).glob("*_detail.png"))
-            relief = sized(read(detail), DETAIL)
+            relief = sized(read_picture(detail), DETAIL)
             out = ready / name / "skins"
             out.mkdir(parents=True, exist_ok=True)
             for skin, source in SKINS.items():
                 look, rough = paint(knife, Material(tmp, PAINTS + source))
-                write(look, out / f"{skin}.png")
-                write(np.concatenate([relief[..., :2], sized(rough, DETAIL), relief[..., 3:]], 2), out / f"{skin}_detail.png")
+                write_picture(look, out / f"{skin}.png")
+                write_picture(np.concatenate([relief[..., :2], sized(rough, DETAIL), relief[..., 3:]], 2), out / f"{skin}_detail.png")
             print("skins", name, flush=True)
 
 

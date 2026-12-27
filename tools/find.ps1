@@ -1,4 +1,4 @@
-# Finds CS2, Blender and the game folders that have CSHUD, on whatever drive they are. Only reads.
+# Finds CS2 and the game folders that have CSHUD, on whatever drive they are. Only reads.
 
 $Cs2Folder = 'Counter-Strike Global Offensive'
 
@@ -95,30 +95,6 @@ function Test-Cs2([string] $folder) {
 	if ($parts[-1] -ne $parts.Count - 1) { return "some parts of pak01 are missing ($($parts.Count) of $($parts[-1] + 1))" }
 	$manifest = Join-Path $folder '..\..\appmanifest_730.acf'
 	if ([IO.File]::Exists($manifest) -and [IO.File]::ReadAllText($manifest) -match '"StateFlags"\s+"(\d+)"' -and !([int] $Matches[1] -band 4)) { return 'Steam has not finished installing or updating it' }
-	$null
-}
-
-function Resolve-Blender([string] $path) {
-	$path = $path.Trim().Trim('"').Trim().TrimEnd('\')
-	if (!$path) { return $null }
-	if ($path -like '*.exe') { $path = Split-Path $path }
-	# only the version that this was made with; its own Python is used as well
-	if ([IO.File]::Exists("$path\blender.exe") -and [IO.File]::Exists("$path\5.0\python\bin\python.exe")) { $path } else { $null }
-}
-
-function Get-Blender([string[]] $libraries) {
-	$places = @()
-	foreach ($key in 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*') {
-		$places += Get-ItemProperty $key -ErrorAction SilentlyContinue | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -like '*Blender*' -and $_.PSObject.Properties['InstallLocation'] } | ForEach-Object { $_.InstallLocation }
-	}
-	foreach ($drive in Get-Drives) { $places += "${drive}Program Files\Blender Foundation\Blender 5.0" }
-	$places += "$env:ProgramFiles\Blender Foundation\Blender 5.0"
-	foreach ($library in $libraries) { $places += "$library\steamapps\common\Blender" }
-	$command = Get-Command blender.exe -ErrorAction SilentlyContinue
-	if ($command) { $places += Split-Path $command.Source }
-	foreach ($place in $places) {
-		if ($place) { $good = Resolve-Blender $place; if ($good) { return $good } }
-	}
 	$null
 }
 

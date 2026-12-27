@@ -1,6 +1,6 @@
 """The two pictures of the notice when the mimic dies, for assets-local/ready/hud.
 
-blender -b --factory-startup -P tools/prepare_mimic.py -- <Source2Viewer-CLI.exe> <...\\game\\csgo\\pak01_dir.vpk> [Mimic.webp]
+python tools/prepare_mimic.py <Source2Viewer-CLI.exe> <...\\game\\csgo\\pak01_dir.vpk> [Mimic.webp]
 
 headshot: the sign of CS2's kill feed. mimic: the head of a picture of your own, if one is given. After prepare_assets.py, which empties the folder.
 """
@@ -9,19 +9,17 @@ import subprocess
 import sys
 import tempfile
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import bpy
 from prepare_assets import write_icon, write_png
+from prepare_media import read_picture
 
 SIGN = "panorama/images/hud/deathnotice/icon_headshot"
 SIZE = 88  # pixels; the head is about 3 of them wide for each of its own in the display
 
 
 def head(source, target):
-    image = bpy.data.images.load(str(source))
-    image.alpha_mode = "CHANNEL_PACKED"
-    width, height = image.size
-    pixels = list(image.pixels)
+    picture = read_picture(source)
+    height, width = picture.shape[:2]
+    pixels = picture.ravel().tolist()
     side = min(width, height)  # the head is as high as the picture is wide
 
     def pixel(x, y):
@@ -29,7 +27,7 @@ def head(source, target):
         total = [0.0] * 4
         for j in range(top, bottom):
             for i in range(left, right):
-                at = 4 * ((height - 1 - j) * width + i)
+                at = 4 * (j * width + i)
                 alpha = pixels[at + 3] if j < 262 or side != 268 else 0.0
                 for k in range(3):
                     total[k] += pixels[at + k] * alpha
@@ -40,7 +38,7 @@ def head(source, target):
 
 
 def main():
-    cli, vpk, *picture = sys.argv[sys.argv.index("--") + 1:]
+    cli, vpk, *picture = sys.argv[1:]
     out = pathlib.Path(__file__).resolve().parent.parent / "assets-local" / "ready" / "hud"
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run([cli, "-i", vpk, "-o", tmp, "-e", "vsvg_c", "-d", "-q", "-f", SIGN + ".vsvg_c"], check=True)

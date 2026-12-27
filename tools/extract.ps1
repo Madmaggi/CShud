@@ -1,7 +1,7 @@
 # Takes what CSHUD shows and plays out of your own copy of CS2. CS2 is only read.
 # Started by extract-assets.bat, or by cshud-assets.bat (-Single), which is all of this in one file in the "mods" folder.
-# Everything can also be given: extract-assets.bat -Cs2 "D:\..." -Blender "D:\..." -Game "C:\...\.minecraft" -Yes
-param([string] $Cs2, [string] $Blender, [string] $Game, [switch] $Yes, [string] $Single)
+# Everything can also be given: extract-assets.bat -Cs2 "D:\..." -Game "C:\...\.minecraft" -Yes
+param([string] $Cs2, [string] $Game, [switch] $Yes, [string] $Single)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'find.ps1')
@@ -13,7 +13,9 @@ $Programs = Join-Path $Local 'programs'
 $Logs = Join-Path $Local 'logs'
 $Downloads = @{
 	Viewer = @{ Url = 'https://github.com/ValveResourceFormat/ValveResourceFormat/releases/download/21.2/cli-windows-x64.zip'; Hash = 'baf2c34a5d6a7b8424a9f67444823871bdf585f3a3be8d1bd1c2e92974da41ba' }
-	Blender = @{ Url = 'https://download.blender.org/release/Blender5.0/blender-5.0.1-windows-x64.zip'; Hash = '921d77f6c505a35b2c2f6e67d4ad1c10b72418338ba0e0d3ea7f582a5e5fe46e' }
+	Python = @{ Url = 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip'; Hash = '4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3' }
+	NumPy = @{ Url = 'https://files.pythonhosted.org/packages/36/fa/8c9210162ca1b88529ab76b41ba02d433fd54fecaf6feb70ef9f124683f1/numpy-2.2.6-cp312-cp312-win_amd64.whl'; Hash = 'c1f9540be57940698ed329904db803cf7a402f3fc200bfe599334c9bd84a40b2' }
+	PyAV = @{ Url = 'https://files.pythonhosted.org/packages/6b/d0/e684dc38aa450adc3734d3fd757d331728a90cb3e14812199ab874b7ed5d/av-19.1.0-cp312-abi3-win_amd64.whl'; Hash = '08f65c244f6101d295d0562d7fccec842322c6835559054408d5a07a47b85bd7' }
 }
 
 function Stop-With([string] $text) { throw (New-Object InvalidOperationException $text) }
@@ -128,29 +130,19 @@ try {
 	$wrong = Test-Cs2 $cs2Folder
 	if ($wrong) { Stop-With "This CS2 is not complete: $wrong. In Steam: right-click Counter-Strike 2 > Properties > Installed Files > Verify integrity." }
 
-	Write-Host 'Looking for Blender 5.0...'
-	$own = Join-Path $Programs 'blender'
-	if ($Blender) {
-		$blenderFolder = Resolve-Blender $Blender
-		if (!$blenderFolder) { Stop-With "There is no Blender 5.0 in $Blender" }
-	} else {
-		$blenderFolder = Get-Blender (Get-SteamLibraries (Get-SteamFolders))
-		if (!$blenderFolder -and (Test-Path -LiteralPath $own)) { Get-ChildItem -LiteralPath $own -Directory | ForEach-Object { if (!$blenderFolder) { $blenderFolder = Resolve-Blender $_.FullName } } }
-	}
 	$viewer = Join-Path $Programs 'viewer\Source2Viewer-CLI.exe'
 
+	$parts = @('Python', 'NumPy', 'PyAV' | Where-Object { !(Test-Path -LiteralPath (Join-Path $Programs $_)) })
+	if ($Root.Length -gt 120) { Stop-With "The path of this folder is too long for Windows: $Root. Move it to a shorter one and start again." }
+
 	$need = 3GB
-	if (!$blenderFolder) {
-		$need += 2GB
-		if ($Root.Length -gt 95) { Stop-With "Blender 5.0 cannot be unpacked in $Root, because the path is too long for Windows. Install it from https://www.blender.org/download/releases/5-0/ and start again." }
-	}
 	$space = (New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($Root))).AvailableFreeSpace
 	if ($space -lt $need) { Stop-With ("The drive of this folder has {0:0.0} GB free, {1:0} GB are needed. Move this folder to another drive and start again." -f ($space / 1GB), ($need / 1GB)) }
 
 	if ($Single) {
 		if (!$Game) { $Game = Get-FolderOf $Single }
 		$loads = @()
-		if (!$blenderFolder) { $loads += 'Blender 5.0.1 from blender.org (383 MB)' }
+		if ($parts) { $loads += 'Python from python.org with NumPy and PyAV from pypi.org (54 MB)' }
 		if (!(Test-Path -LiteralPath $viewer)) { $loads += 'Source 2 Viewer 21.2 from GitHub (65 MB)' }
 		Write-Host ''
 		Write-Host 'This will:'
@@ -165,14 +157,13 @@ try {
 		$script:agreed = $true
 	}
 
-	if ($blenderFolder) { Write-Host "  $blenderFolder" -ForegroundColor Green }
-	else {
-		Write-Host '  Not found. It can be downloaded from blender.org into this folder; nothing gets installed.'
-		if (!(Ask-Yes '  Download Blender 5.0.1 (383 MB)?')) { Stop-With 'Blender 5.0 is needed. Install it from https://www.blender.org/download/releases/5-0/ and start again.' }
-		Get-Download 'Blender' $own
-		Get-ChildItem -LiteralPath $own -Directory | ForEach-Object { if (!$blenderFolder) { $blenderFolder = Resolve-Blender $_.FullName } }
-		if (!$blenderFolder) { Stop-With 'The downloaded Blender is not as expected.' }
+	if ($parts) {
+		Write-Host 'Python with NumPy and PyAV prepares the files. It stays in a folder of its own; nothing gets installed.'
+		if (!(Ask-Yes '  Download it from python.org and pypi.org (54 MB)?')) { Stop-With 'Python is needed.' }
+		foreach ($part in $parts) { Get-Download $part (Join-Path $Programs $part) }
 	}
+	# where this Python looks for what it runs, and nowhere else: no other Python on this computer is used or changed
+	[IO.File]::WriteAllText((Join-Path $Programs 'Python\python312._pth'), "python312.zip`r`n.`r`n..\NumPy`r`n..\PyAV`r`n..\..\..\tools`r`n")
 	if (!(Test-Path -LiteralPath $viewer)) {
 		Write-Host "Source 2 Viewer reads CS2's files. It is a free program, not made by Valve or CSHUD."
 		if (!(Ask-Yes '  Download Source 2 Viewer 21.2 from GitHub (65 MB)?')) { Stop-With 'Source 2 Viewer is needed.' }
@@ -180,29 +171,23 @@ try {
 	}
 
 	New-Item -ItemType Directory -Force $Logs | Out-Null
-	$blenderExe = Join-Path $blenderFolder 'blender.exe'
-	$python = Join-Path $blenderFolder '5.0\python\bin\python.exe'
+	$python = Join-Path $Programs 'Python\python.exe'
 	$csgo = Join-Path $cs2Folder 'game\csgo'
 	$vpk = Join-Path $csgo 'pak01_dir.vpk'
-	$inBlender = '-b', '--factory-startup', '--python-exit-code', '1', '-P'
-	$env:PYTHONUTF8 = '1'
-	$env:PYTHONNOUSERSITE = '1'
-	$env:PYTHONDONTWRITEBYTECODE = '1'
-	$env:PYTHONPATH = $env:PYTHONHOME = $null
 
 	Write-Host ''
 	Write-Host 'This takes three to ten minutes.'
-	function Script-Of([string] $name) { Join-Path $PSScriptRoot "prepare_$name.py" }
+	function Invoke-Python([string] $title, [string] $name) { Invoke-Step $title $name $python (@('-B', '-X', 'utf8', (Join-Path $PSScriptRoot "prepare_$name.py")) + $args) }
 	# the first one empties the folder, and skins needs what surfaces has made
-	Invoke-Step 'Models, sounds and pictures' 'assets' $python @((Script-Of 'assets'), $viewer, $vpk)
-	Invoke-Step 'Music and effects' 'victory' $blenderExe ($inBlender + @((Script-Of 'victory'), '--', $viewer, $csgo))
-	Invoke-Step 'Surfaces' 'surfaces' $blenderExe ($inBlender + @((Script-Of 'surfaces')))
-	Invoke-Step 'Knife finishes (the longest)' 'skins' $blenderExe ($inBlender + @((Script-Of 'skins'), '--', $viewer, $vpk))
-	Invoke-Step 'Settings screen' 'settings' $python @((Script-Of 'settings'), $viewer, $vpk)
-	Invoke-Step 'Alert sounds' 'alerts' $python @((Script-Of 'alerts'), $viewer, $vpk)
-	Invoke-Step 'AWP scope' 'scope' $python @((Script-Of 'scope'), $viewer, $vpk)
-	Invoke-Step 'Mask icons' 'masks' $python @((Script-Of 'masks'))
-	Invoke-Step 'Kill feed icon' 'mimic' $blenderExe ($inBlender + @((Script-Of 'mimic'), '--', $viewer, $vpk))
+	Invoke-Python 'Models, sounds and pictures' 'assets' $viewer $vpk
+	Invoke-Python 'Music and effects' 'victory' $viewer $csgo
+	Invoke-Python 'Surfaces' 'surfaces'
+	Invoke-Python 'Knife finishes (the longest)' 'skins' $viewer $vpk
+	Invoke-Python 'Settings screen' 'settings' $viewer $vpk
+	Invoke-Python 'Alert sounds' 'alerts' $viewer $vpk
+	Invoke-Python 'AWP scope' 'scope' $viewer $vpk
+	Invoke-Python 'Mask icons' 'masks'
+	Invoke-Python 'Kill feed icon' 'mimic' $viewer $vpk
 
 	$missing = @(Get-Content -LiteralPath (Join-Path $PSScriptRoot 'expected-files.txt') | Where-Object { $_ -and !([IO.File]::Exists((Join-Path $Ready $_)) -and (New-Object IO.FileInfo (Join-Path $Ready $_)).Length) })
 	if ($missing) {
