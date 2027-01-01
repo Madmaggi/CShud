@@ -183,14 +183,16 @@ final class Score {
 		};
 	}
 
+	/** Being late, in percent of the limit: from the first number on, each time the second number is one point less. */
+	private static final int[][] LATE = {{0, 2}, {20, 4}, {40, 5}, {50, 6}, {60, 7}};
+
 	private static int speed(int seconds, int limit) {
-		if (seconds < limit) return 100;
-		float over = 100F * (seconds - limit) / limit, lost;
-		if (over < 20F) lost = over / 2F;
-		else if (over < 40F) lost = 10F + (over - 20F) / 4F;
-		else if (over < 50F) lost = 15F + (over - 40F) / 5F;
-		else if (over < 60F) lost = 17F + (over - 50F) / 6F;
-		else lost = 18F + 2F / 3F + (over - 60F) / 7F;
-		return Math.clamp(100 - (int) lost, 0, 100);
+		double late = 100D * (seconds - limit) / limit, points = 100D;
+		for (int i = 0; i < LATE.length && late > LATE[i][0]; i++) {
+			double end = i + 1 < LATE.length ? Math.min(late, LATE[i + 1][0]) : late;
+			points -= (end - LATE[i][0]) / LATE[i][1];
+		}
+		return Math.max(0, (int) Math.ceil(points));
 	}
+
 }

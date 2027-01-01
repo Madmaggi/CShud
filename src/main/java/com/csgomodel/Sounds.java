@@ -2,6 +2,7 @@ package com.csgomodel;
 
 import com.mojang.blaze3d.audio.SoundBuffer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
@@ -51,15 +52,18 @@ import java.util.concurrent.CompletableFuture;
  * their place. Read from the "sounds" folder next to the models. Everything but loading runs on the client thread.
  */
 public final class Sounds {
-	/** Volume at the full setting, and the files (one is picked at random). A shot at the default setting is about as loud as the game's bow. */
+	/**
+	 * Volume at the full setting, and the files (one is picked at random). A shot at the default setting is about as loud as the game's bow.
+	 * For what is heard over and over also CS2's pitch and how far it strays from it each time; the AK, the M4A4 and the Zeus, which do not stray there, do a little.
+	 */
 	enum Cue {
 		KNIFE_DRAW(0.6F, "knife_draw"),
-		KNIFE_SWING(1F, "knife_swing_1", "knife_swing_2"),
+		KNIFE_SWING(1F, 1.01F, -0.06F, 0.06F, "knife_swing_1", "knife_swing_2"),
 		GUN_DRAW(0.9F, "gun_draw"),
-		GUN_SHOT(1F, "gun_shot_1", "gun_shot_2", "gun_shot_3"),
+		GUN_SHOT(1F, 1F, -0.015F, 0.015F, "gun_shot_1", "gun_shot_2", "gun_shot_3"),
 		/** Louder in its files than the AK, so that both are heard the same. */
 		AWP_DRAW(0.9F, "awp_draw"),
-		AWP_SHOT(0.7F, "awp_shot_1", "awp_shot_2"),
+		AWP_SHOT(0.7F, 1F, -0.03F, 0.03F, "awp_shot_1", "awp_shot_2"),
 		AWP_BOLT_BACK(0.6F, "awp_bolt_back"),
 		AWP_BOLT_FORWARD(0.6F, "awp_bolt_forward"),
 		AWP_ZOOM_IN(0.8F, "awp_zoom_in"), AWP_ZOOM_OUT(0.8F, "awp_zoom_out"),
@@ -67,11 +71,11 @@ public final class Sounds {
 		SPIN_1(0.6F, "butterfly_spin_1a"), SPIN_1_BACK(0.6F, "butterfly_spin_1b"),
 		SPIN_2(0.6F, "butterfly_spin_2a"), SPIN_2_BACK(0.6F, "butterfly_spin_2b"),
 		SPIN_3(0.6F, "butterfly_spin_3a"), SPIN_3_BACK(0.6F, "butterfly_spin_3b"),
-		GLOCK_DRAW(0.6F, "glock_draw"), GLOCK_SHOT(1F, "glock_shot"),
-		DEAGLE_DRAW(0.9F, "deagle_draw"), DEAGLE_SHOT(0.9F, "deagle_shot_1", "deagle_shot_2"),
-		M4A4_DRAW(0.6F, "m4a4_draw"), M4A4_SHOT(0.95F, "m4a4_shot_1", "m4a4_shot_2", "m4a4_shot_3", "m4a4_shot_4"),
-		MP9_DRAW(0.9F, "mp9_draw"), MP9_SHOT(0.85F, "mp9_shot_1", "mp9_shot_2", "mp9_shot_3", "mp9_shot_4"),
-		TASER_DRAW(1F, "taser_draw"), TASER_SHOT(0.75F, "taser_shot"),
+		GLOCK_DRAW(0.6F, "glock_draw"), GLOCK_SHOT(1F, 0.9F, -0.03F, 0F, "glock_shot"),
+		DEAGLE_DRAW(0.9F, "deagle_draw"), DEAGLE_SHOT(0.9F, 1F, -0.03F, 0.03F, "deagle_shot_1", "deagle_shot_2"),
+		M4A4_DRAW(0.6F, "m4a4_draw"), M4A4_SHOT(0.95F, 1.1F, -0.015F, 0.015F, "m4a4_shot_1", "m4a4_shot_2", "m4a4_shot_3", "m4a4_shot_4"),
+		MP9_DRAW(0.9F, "mp9_draw"), MP9_SHOT(0.85F, 1F, -0.03F, 0.03F, "mp9_shot_1", "mp9_shot_2", "mp9_shot_3", "mp9_shot_4"),
+		TASER_DRAW(1F, "taser_draw"), TASER_SHOT(0.75F, 1F, -0.015F, 0.015F, "taser_shot"),
 		BOWIE_DRAW(1F, "bowie_draw"), PUSH_DRAW(1F, "push_draw"), SKELETON_DRAW(1F, "skeleton_draw"), KUKRI_DRAW(1F, "kukri_draw"), TALON_DRAW(1F, "talon_draw"),
 		PUSH_SWING(0.5F, "push_swing_1", "push_swing_2", "push_swing_3"),
 		C4_DRAW(0.7F, "c4_draw"), C4_INITIATE(0.7F, "c4_initiate"), C4_PLANT(0.6F, "c4_plant"),
@@ -101,18 +105,44 @@ public final class Sounds {
 		/** In the settings: another tab, a list of values, one of them, and the mouse over something. */
 		MENU_TAB(0.6F, "menu_tab"), MENU_OPEN(0.6F, "menu_open"), MENU_PICK(0.8F, "menu_pick"), MENU_HOVER(0.4F, "menu_hover"), MENU_SHOW(0.7F, "menu_show");
 
-		private final float volume;
+		private final float volume, pitch, lower, higher;
 		private final String[] files;
+		private int last = -1;
 
 		Cue(float volume, String... files) {
+			this(volume, 1F, 0F, 0F, files);
+		}
+
+		Cue(float volume, float pitch, float lower, float higher, String... files) {
 			this.volume = volume;
+			this.pitch = pitch;
+			this.lower = lower;
+			this.higher = higher;
 			this.files = files;
 		}
 
-		/** With what the user has set for sounds of this kind. */
+		/** The guns, but not the AWP: its files ring by themselves, and CS2 adds nothing (reverb_wet). */
+		private boolean echoes() {
+			return switch (this) {
+				case GUN_SHOT, GLOCK_SHOT, DEAGLE_SHOT, M4A4_SHOT, MP9_SHOT, TASER_SHOT -> true;
+				default -> false;
+			};
+		}
+
+		private float nextPitch() {
+			return pitch + lower + (higher - lower) * RANDOM.nextFloat();
+		}
+
+		/** Not the same twice in a row, if there are more. */
+		private String nextFile() {
+			last = last < 0 || files.length == 1 ? RANDOM.nextInt(files.length) : (last + 1 + RANDOM.nextInt(files.length - 1)) % files.length;
+			return files[last];
+		}
+
+		/** With what the user has set for sounds of this kind; a weapon's own volume comes on top. */
 		private float loud() {
 			return volume * (name().startsWith("MENU") ? 100 : name().startsWith("ALERT") ? ModConfig.alertVolume : name().startsWith("HURT") ? ModConfig.stepVolume
-					: ordinal() >= VICTORY.ordinal() ? ModConfig.effectVolume : ModConfig.weaponVolume) / 100F;
+					: ordinal() >= VICTORY.ordinal() ? ModConfig.effectVolume : 100) / 100F;
 		}
 	}
 
@@ -120,6 +150,8 @@ public final class Sounds {
 
 	/** The game has few channels for streamed sounds and needs some for music: a new sound ends the oldest of ours. */
 	private static final int MOST_AT_ONCE = 3;
+	/** Weapons are played as short sounds, of which there can be many, so that nothing cuts off a shot; the guns of the Terminator overlap the most. */
+	private static final int MOST_WEAPONS_AT_ONCE = 16, MOST_ECHOES_AT_ONCE = 8;
 	/** Steps are counted apart, so that running does not cut off a shot. */
 	private static final int MOST_STEPS_AT_ONCE = 3, MOST_MATE_STEPS_AT_ONCE = 12;
 	/** At the full setting; at the default one a step is about twice as loud as the game's (the files are all made equally loud). */
@@ -149,11 +181,14 @@ public final class Sounds {
 	private static volatile Map<Footsteps.Ground, List<String>> landings = Map.of();
 	private static final RandomSource RANDOM = RandomSource.create();
 	private static final Deque<SoundInstance> playing = new ArrayDeque<>();
+	private static final Deque<SoundInstance> echoes = new ArrayDeque<>();
 	private static final Deque<SoundInstance> playingSteps = new ArrayDeque<>();
 	private static final Deque<SoundInstance> mateSteps = new ArrayDeque<>();
 	/** Ends the name of a step as it sounds through a wall. */
 	private static final String BEHIND_WALL = "_wall";
 	private static final AttackReader attacks = new AttackReader();
+	/** For the automatic guns, whose shots do not wait for the next tick. */
+	private static final AttackReader automatic = new AttackReader();
 	private static int slot = -1;
 	private static @Nullable Item item;
 	private static @Nullable Kind kind;
@@ -175,6 +210,14 @@ public final class Sounds {
 			if (Safety.disabled(Safety.Feature.SOUND)) return;
 			try {
 				tick(minecraft);
+			} catch (Exception e) {
+				Safety.fail(Safety.Feature.SOUND, e);
+			}
+		});
+		LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
+			if (Safety.disabled(Safety.Feature.SOUND)) return;
+			try {
+				frame();
 			} catch (Exception e) {
 				Safety.fail(Safety.Feature.SOUND, e);
 			}
@@ -279,8 +322,33 @@ public final class Sounds {
 		play(wall ? file + BEHIND_WALL : file, clips.get(file), STEP_VOLUME * share * ModConfig.stepVolume / 100F, pitch, place, true, mateSteps, MOST_MATE_STEPS_AT_ONCE);
 	}
 
-	/** The audio of a step of the team or of being hit, for the game's store of short sounds, which asks once for each. Null: not ours. */
-	public static @Nullable SoundBuffer shortSound(Identifier location) {
+	/** The audio of a weapon, a step of the team or of being hit, for the game's store of short sounds, which asks once for each. Null: not ours. */
+	public static @Nullable CompletableFuture<SoundBuffer> shortSound(Identifier location) {
+		if (location.getNamespace().equals(CsgoModelClient.MOD_ID) && location.getPath().contains(Echo.MARK)) return echo(location.getPath());
+		SoundBuffer buffer = buffer(location);
+		return buffer == null ? null : CompletableFuture.completedFuture(buffer);
+	}
+
+	/** Worked out next to the game, which would stand still for a moment; it is heard a moment later the first time. */
+	private static @Nullable CompletableFuture<SoundBuffer> echo(String path) {
+		int mark = path.indexOf(Echo.MARK);
+		Clip clip = clips == null ? null : clips.get(path.substring(path.lastIndexOf('/') + 1, mark));
+		if (clip == null) return null;
+		Echo.Room room = Echo.Room.valueOf(path.substring(mark + Echo.MARK.length()).replace(".ogg", "").toUpperCase(Locale.ROOT));
+		AudioFormat format = new AudioFormat(clip.format.getSampleRate() / 2F, 16, 2, true, false);
+		return CompletableFuture.supplyAsync(() -> {
+			byte[] data;
+			try {
+				data = Echo.of(clip.data, clip.format, room);
+			} catch (Exception e) {
+				Safety.fail(Safety.Feature.SOUND, e);
+				data = new byte[4]; // the game waits for something to play
+			}
+			return new SoundBuffer(BufferUtils.createByteBuffer(data.length).put(data).flip(), format);
+		});
+	}
+
+	private static @Nullable SoundBuffer buffer(Identifier location) {
 		if (!location.getNamespace().equals(CsgoModelClient.MOD_ID) || clips == null) return null;
 		String name = location.getPath().substring(location.getPath().lastIndexOf('/') + 1).replace(".ogg", "");
 		boolean wall = name.endsWith(BEHIND_WALL);
@@ -361,23 +429,9 @@ public final class Sounds {
 				case FLASHBANG -> Cue.FLASHBANG_DRAW;
 				case HE -> Cue.HE_DRAW;
 			});
-		} else if (now != null && attacks.attacked(now, held)) {
+		} else if (now != null && !now.isAutomatic() && attacks.attacked(now, held)) {
 			sinceShot = 0;
-			if (now != Kind.C4) play(switch (now) { // the bomb is heard on the way, see below
-				case C4 -> Cue.C4_INITIATE;
-				case GLOCK -> Cue.GLOCK_SHOT;
-				case KARAMBIT, BUTTERFLY, BOWIE, SKELETON, KUKRI, TALON -> Cue.KNIFE_SWING;
-				case PUSH -> Cue.PUSH_SWING;
-				case DEAGLE -> Cue.DEAGLE_SHOT;
-				case M4A4 -> Cue.M4A4_SHOT;
-				case MP9 -> Cue.MP9_SHOT;
-				case TASER -> Cue.TASER_SHOT;
-				case AK -> Cue.GUN_SHOT;
-				case AWP -> Cue.AWP_SHOT;
-				case SMOKE -> Cue.SMOKE_THROW;
-				case FLASHBANG -> Cue.FLASHBANG_THROW;
-				case HE -> Cue.HE_THROW;
-			});
+			if (now != Kind.C4) play(attack(now)); // the bomb is heard on the way, see below
 		} else if (now == Kind.AWP && sinceShot < BOLT_FORWARD_TICKS) {
 			sinceShot++;
 			if (sinceShot == BOLT_BACK_TICKS) play(Cue.AWP_BOLT_BACK);
@@ -390,6 +444,33 @@ public final class Sounds {
 		} else if (now == Kind.BUTTERFLY) {
 			inspectButterfly(player);
 		}
+	}
+
+	/** Each picture, so that the shots of an automatic gun are as even as they are seen. */
+	private static void frame() {
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (player == null) return;
+		automatic.update(player);
+		if (kind == null || !kind.isAutomatic() || !hasWeapons() || Kind.inHand(player) != kind || player.getInventory().getSelectedSlot() != slot) return;
+		if (automatic.attacked(kind, player.getMainHandItem())) play(attack(kind));
+	}
+
+	private static Cue attack(Kind kind) {
+		return switch (kind) {
+			case C4 -> Cue.C4_INITIATE;
+			case GLOCK -> Cue.GLOCK_SHOT;
+			case KARAMBIT, BUTTERFLY, BOWIE, SKELETON, KUKRI, TALON -> Cue.KNIFE_SWING;
+			case PUSH -> Cue.PUSH_SWING;
+			case DEAGLE -> Cue.DEAGLE_SHOT;
+			case M4A4 -> Cue.M4A4_SHOT;
+			case MP9 -> Cue.MP9_SHOT;
+			case TASER -> Cue.TASER_SHOT;
+			case AK -> Cue.GUN_SHOT;
+			case AWP -> Cue.AWP_SHOT;
+			case SMOKE -> Cue.SMOKE_THROW;
+			case FLASHBANG -> Cue.FLASHBANG_THROW;
+			case HE -> Cue.HE_THROW;
+		};
 	}
 
 	/** While it is looked at, the butterfly knife is flipped around the hand and back. */
@@ -489,11 +570,20 @@ public final class Sounds {
 		if (!Safety.disabled(Safety.Feature.SOUND) && isOn() && clips.containsKey(cue.files[0])) play(cue);
 	}
 
+	/** In the settings: how loud the weapon is with that volume. */
+	static void sample(Kind kind, int volume) {
+		menu(attack(kind), volume / 100F);
+	}
+
 	/** For the settings, also outside of a dungeon. */
 	static void menu(Cue cue) {
+		menu(cue, 1F);
+	}
+
+	private static void menu(Cue cue, float share) {
 		if (Safety.disabled(Safety.Feature.SOUND) || !ModConfig.sound || clips == null || !clips.containsKey(cue.files[0])) return;
 		float pitch = cue == Cue.MENU_TAB ? 1.2F : cue == Cue.MENU_HOVER ? 1.4F : 1F; // CS2's
-		play(cue.files[0], clips.get(cue.files[0]), cue.loud(), pitch, null, true, menu, MOST_AT_ONCE);
+		play(cue.files[0], clips.get(cue.files[0]), cue.loud() * share, pitch, null, true, menu, MOST_AT_ONCE);
 	}
 
 	static void startMusic() {
@@ -502,9 +592,17 @@ public final class Sounds {
 		if (clips.containsKey(file)) play(file, Cue.START_MUSIC.loud(), 1F, music, 1);
 	}
 
+	/** Of the weapon in the own hand. */
 	private static void play(Cue cue) {
 		if (!clips.containsKey(cue.files[0])) return;
-		play(cue.files[RANDOM.nextInt(cue.files.length)], cue.loud(), 1F, playing, MOST_AT_ONCE);
+		String file = cue.nextFile();
+		Clip clip = clips.get(file);
+		LocalPlayer player = Minecraft.getInstance().player;
+		float pitch = cue.nextPitch(), volume = cue.loud() * (player == null ? 1F : Loadout.inHand(player).volume() / 100F);
+		play(file, clip, volume, pitch, null, true, playing, MOST_WEAPONS_AT_ONCE);
+		if (!ModConfig.echo || !cue.echoes() || player == null || clip.format.getSampleSizeInBits() != 16 || clip.format.isBigEndian()) return;
+		Echo.Room room = Echo.around(player);
+		if (room != null) play(file + room.ending(), clip, volume, pitch, null, true, echoes, MOST_ECHOES_AT_ONCE);
 	}
 
 	private static void play(String file, float volume, float pitch, Deque<SoundInstance> playing, int most) {

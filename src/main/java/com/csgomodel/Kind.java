@@ -88,6 +88,11 @@ enum Kind {
 		return this == AK || this == M4A4 || this == MP9;
 	}
 
+	/** Seconds from one shot to the next while it goes on shooting: m_flCycleTime of CS2's weapons.vdata. */
+	float cycle() {
+		return this == MP9 ? 0.07F : this == M4A4 ? 0.09F : 0.1F;
+	}
+
 	/** Nothing else fits into the other hand. */
 	boolean needsBothHands() {
 		return gun || this == C4 || this == PUSH;

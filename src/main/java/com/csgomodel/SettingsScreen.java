@@ -58,9 +58,8 @@ final class SettingsScreen extends CsScreen {
 	/** How far each section is open, 0 to 1. */
 	private final Map<String, Float> openness = new HashMap<>();
 	private int[] sectionTops = {};
-	private Settings.@Nullable Option sliding, hovered;
-	private int sliderX, sliderWide;
-	private boolean asking, unsaved;
+	private Settings.@Nullable Option hovered;
+	private boolean asking;
 	/** What is looked for, in all tabs; and whether the keys write there. */
 	private String query = "";
 	private boolean typing;
@@ -163,20 +162,8 @@ final class SettingsScreen extends CsScreen {
 	}
 
 	@Override
-	public void removed() {
-		if (unsaved) save();
-		super.removed();
-	}
-
-	@Override
-	void save() {
-		unsaved = false;
-		super.save();
-	}
-
-	@Override
 	boolean isFront() {
-		return open == null && !asking && sliding == null && !scrolling;
+		return open == null && !asking && !isSliding() && !scrolling;
 	}
 
 	// ---- drawing
@@ -189,7 +176,6 @@ final class SettingsScreen extends CsScreen {
 	@Override
 	void drawAll(float passed) {
 		float age = since(since), shown = out((age - OPENING) / CLEARING);
-		drag();
 		graphics.fill(0, 0, screenWidth, screenHeight, faded(BACK, age / OPENING));
 		top(age, shown);
 		tabs(age, shown);
@@ -403,7 +389,10 @@ final class SettingsScreen extends CsScreen {
 		}
 		List<String> choices = option.choices;
 		if (choices == null) {
-			slider(option, left, right, middle, top, bottom, shown);
+			slider(option, option.value(), 0, 100, right, Math.round((right - left) * SLIDER), middle, top, bottom, shown, option::set, value -> {
+				CsgoModelClient.LOGGER.info("[cshud] {}: {}", option.name, option.value());
+				Sounds.menu(option.sample); // to hear how loud it is
+			});
 			return;
 		}
 		int value = option.value();
@@ -411,24 +400,6 @@ final class SettingsScreen extends CsScreen {
 			option.set(chosen);
 			CsgoModelClient.LOGGER.info("[cshud] {}: {}", option.name, choices.get(chosen));
 		});
-	}
-
-	private void slider(Settings.Option option, int left, int right, int middle, int top, int bottom, float shown) {
-		int box = px(80F), high = px(34F), wide = Math.round((right - left) * SLIDER), x = right - box - px(20F) - wide, track = px(8F), thumb = px(16F), tall = px(14F);
-		int from = Math.max(middle - high / 2, top), to = Math.min(middle + high / 2, bottom);
-		boolean over = spot(option, x - thumb / 2, from, wide + thumb, to - from, () -> {
-			sliding = option;
-			sliderX = x;
-			sliderWide = wide;
-			drag();
-		});
-		int at = x + Math.round(wide * option.value() / 100F);
-		graphics.fill(x, middle - track / 2, x + wide, middle - track / 2 + track, faded(0x20CCCCCC, shown));
-		graphics.fill(x, middle - track / 2, at, middle - track / 2 + track, faded(0x80CCCCCC, shown));
-		panel(at - thumb / 2, middle - tall / 2, thumb, tall, faded(over || sliding == option ? WHITE : TEXT, shown));
-		frame(right - box, middle - high / 2, box, high, Math.max(1, px(2F)), faded(0x25CCCCCC, shown));
-		String value = Integer.toString(option.value());
-		text(value, right - box + (box - width(value, 20F, Weight.BOLD)) / 2, middle, 20F, Weight.BOLD, faded(TEXT, shown));
 	}
 
 	/** Comes up from below. */
@@ -507,6 +478,7 @@ final class SettingsScreen extends CsScreen {
 					Loadout.clear();
 					Settings.SWAY.reset();
 					Settings.ARROWS.reset();
+					Settings.TRACERS.reset();
 				}
 				save();
 				Sounds.menu(Sounds.Cue.MENU_PICK);
@@ -520,33 +492,10 @@ final class SettingsScreen extends CsScreen {
 
 	// ---- the mouse
 
-	private void drag() {
-		if (sliding == null) return;
-		int value = Math.round(Math.clamp((mouseX - sliderX) / (float) sliderWide, 0F, 1F) * 100F);
-		if (value == sliding.value()) return;
-		sliding.set(value);
-		unsaved = true;
-	}
-
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		typing = false; // unless it is on the search
 		return super.mouseClicked(event, doubleClick);
-	}
-
-	@Override
-	public boolean mouseReleased(MouseButtonEvent event) {
-		if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
-		if (sliding != null) {
-			moveTo(event);
-			drag();
-			CsgoModelClient.LOGGER.info("[cshud] {}: {}", sliding.name, sliding.value());
-			Sounds.menu(sliding.sample); // to hear how loud it is
-		}
-		sliding = null;
-		super.mouseReleased(event);
-		if (unsaved) save();
-		return true;
 	}
 
 	@Override

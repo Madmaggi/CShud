@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Locale;
 import java.util.OptionalDouble;
 
 /**
@@ -26,18 +27,28 @@ import java.util.OptionalDouble;
 final class Surface {
 	private static final int SHARPER_AT_AN_ANGLE = 8;
 
+	/** What is drawn. WOOD is a weapon with varnished wood, PEARL a paint whose colours turn with the angle. */
+	enum Look {
+		BODY, SKIN, FACE, WEAPON, WOOD, GLASS, PAINT, PEARL;
+
+		private final RenderPipeline pipeline = pipeline(name());
+	}
+
 	/**
 	 * As the game's ENTITY_CUTOUT, with one more picture. Not registered with the game: that would let it drop all
 	 * resource packs if this one did not work.
 	 */
-	private static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
-			.withLocation(id("pipeline/surface"))
-			.withVertexShader(id("core/surface"))
-			.withFragmentShader(id("core/surface"))
-			.withBindGroupLayout(BindGroupLayouts.SAMPLER1)
-			.withBindGroupLayout(BindGroupLayout.builder().withSampler("DetailSampler").build())
-			.withCull(false)
-			.build();
+	private static RenderPipeline pipeline(String look) {
+		return RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+				.withLocation(id("pipeline/surface_" + look.toLowerCase(Locale.ROOT)))
+				.withShaderDefine(look)
+				.withVertexShader(id("core/surface"))
+				.withFragmentShader(id("core/surface"))
+				.withBindGroupLayout(BindGroupLayouts.SAMPLER1)
+				.withBindGroupLayout(BindGroupLayout.builder().withSampler("DetailSampler").build())
+				.withCull(false)
+				.build();
+	}
 
 	private static @Nullable Boolean works;
 	private static @Nullable GpuSampler sampler;
@@ -52,7 +63,8 @@ final class Surface {
 	static boolean works() {
 		if (works == null) {
 			try {
-				works = RenderSystem.getDevice().precompilePipeline(PIPELINE).isValid();
+				works = true;
+				for (Look look : Look.values()) works &= RenderSystem.getDevice().precompilePipeline(look.pipeline).isValid();
 			} catch (RuntimeException e) {
 				CsgoModelClient.LOGGER.warn("[cshud] surfaces", e);
 				works = false;
@@ -63,8 +75,8 @@ final class Surface {
 		return works;
 	}
 
-	static RenderType type(Identifier colour, Identifier detail) {
-		return RenderType.create("cshud_surface", RenderSetup.builder(PIPELINE)
+	static RenderType type(Identifier colour, Identifier detail, Look look) {
+		return RenderType.create("cshud_surface", RenderSetup.builder(look.pipeline)
 				.withTexture("Sampler0", colour)
 				.withTexture("DetailSampler", detail)
 				.useLightmap()

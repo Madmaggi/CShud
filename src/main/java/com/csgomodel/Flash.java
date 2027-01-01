@@ -14,7 +14,10 @@ import net.minecraft.util.LightCoordsUtil;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,7 +26,7 @@ import java.util.Random;
 /**
  * The light and the smoke at the muzzle after a shot, with the pictures, sizes, colours and times of CS2's
  * weapon_muzzle_flash_assaultrifle_vent_fp (AK-47), weapon_muzzle_flash_pistol_main2 and _core2 (Glock-18) and weapon_muzzle_flash_huntingrifle_main2, or _main for the view from
- * outside, with sparks4 (AWP). The Desert Eagle has that of the Glock-18, the M4A4 and the MP9 that of the AK-47, and the Zeus x27 one made for this mod. Lights up nothing around it, and is over after a third of a second. Render thread only.
+ * outside, with sparks4 (AWP). The Desert Eagle has that of the Glock-18, the M4A4 and the MP9 that of the AK-47, and the Zeus x27 one made for this mod. Lights up only the one who fires, and is over after a third of a second. Render thread only.
  */
 final class Flash {
 	static final List<String> PICTURES = List.of("flash", "glow", "smoke_0", "smoke_1", "smoke_2", "smoke_3");
@@ -38,6 +41,12 @@ final class Flash {
 	private static final Map<String, Identifier> textures = new HashMap<>();
 	private static Map<String, NativeImage> preparedFor = Map.of();
 
+	/** One picture of the flash, and how far it is from the eyes. */
+	private record Piece(float away, RenderType type, SubmitNodeCollector.CustomGeometryRenderer shape) {}
+
+	/** Each hides what is drawn after it and farther away, even where it can be seen through: so the farthest goes first. */
+	private static final List<Piece> pieces = new ArrayList<>();
+
 	private Flash() {}
 
 	/**
@@ -45,11 +54,12 @@ final class Flash {
 	 * @param age    seconds since the shot; 0 in the first picture that shows it
 	 * @param shot   its number: each looks a little different
 	 * @param grip   the weapon's place, +X along the barrel
-	 * @param facing how the camera is turned in the space of poseStack
+	 * @param facing how the camera is turned in the space of poseStack, whose middle are the eyes
 	 */
 	static void draw(Kind kind, boolean ownView, float age, int shot, Matrix4f grip, Vector3f muzzle, Quaternionf facing, PoseStack poseStack, SubmitNodeCollector collector, int light) {
 		if (age < 0F || age >= LONGEST || !prepare()) return;
 		Random random = new Random(shot * 31L + kind.ordinal());
+		pieces.clear();
 		poseStack.pushPose();
 		poseStack.mulPose(new Matrix4f(grip).translate(muzzle));
 		if (kind == Kind.AWP) awp(ownView, age, random, facing, poseStack, collector);
@@ -57,15 +67,39 @@ final class Flash {
 		else if (kind.isPistol()) glock(age, random, facing, poseStack, collector);
 		else ak(age, random, facing, poseStack, collector);
 		if (kind != Kind.TASER) smoke(age, random, facing, poseStack, collector, light);
+		pieces.sort(Comparator.comparingDouble(piece -> -piece.away));
+		int place = 1; // after the weapon
+		for (Piece piece : pieces) collector.order(place++).submitCustomGeometry(poseStack, piece.type, piece.shape);
+		pieces.clear();
 		poseStack.popPose();
 	}
 
+	/** What it does to the weapon and the one who holds it, a little longer than it is seen itself. Null: nothing. */
+	static Parts.@Nullable Fire fire(Kind kind, float age, Matrix4f grip, @Nullable Vector3f muzzle) {
+		float left = 1F - age / (kind == Kind.TASER ? 0.12F : 0.06F);
+		if (muzzle == null || age < 0F || left <= 0F) return null;
+		Vector3f colour = kind == Kind.TASER ? new Vector3f(0.25F, 0.5F, 1F) : new Vector3f(1F, 0.6F, 0.28F).mul(kind.isPistol() ? 0.8F : 1F);
+		return new Parts.Fire(grip.transformPosition(new Vector3f(muzzle)), colour.mul(left));
+	}
+
+	/**
+	 * A ball of fire with depth: an orange haze that goes on ahead of the muzzle, puffs of fire around the barrel's line at
+	 * different distances, and a bright heart. CS2 has its cross and eight glows, four times as bright as they are; what is
+	 * brighter than the screen makes the haze there. With the picture of the pistol's fire it looks much the same.
+	 */
 	private static void ak(float age, Random random, Quaternionf facing, PoseStack poseStack, SubmitNodeCollector collector) {
 		float turn = (float) Math.toRadians(between(random, -15F, 15F)), radius = between(random, 3F, 6F), alpha = between(random, 0.745F, 0.9F);
 		float left = 1F - age / 0.03F;
 		if (left <= 0F) return;
-		for (int i = 0; i < 2; i++) light("flash", 0.5F, radius, turn, 1F, 1F, 1F, alpha * left, facing, poseStack, collector); // twice: brighter than white in CS2
-		for (int i = 0; i < 4; i++) light("glow", 1F + i * 3.5F, 5F - i, 0F, 0.36F, 0.3F, 0.24F, left, facing, poseStack, collector);
+		String fire = textures.containsKey(PISTOL) ? PISTOL : "flash";
+		for (int i = 0; i < 4; i++) light("glow", 1F + 4F * i, 9F - 1.2F * i, 0F, 0.8F, 0.4F, 0.17F, 0.3F * left, facing, poseStack, collector);
+		for (int i = 0; i < 8; i++) {
+			float along = i / 7F, out = 1.6F * (1F - 0.5F * along);
+			Vector3f middle = new Vector3f(12F * along, between(random, -out, out), between(random, -out, out));
+			light(fire, middle, between(along, 6F, 3.5F) * between(random, 0.8F, 1.2F), random.nextFloat() * (float) Math.PI * 2F, 1F, between(along, 0.85F, 0.6F), between(along, 0.6F, 0.35F), 0.75F * left, facing, poseStack, collector);
+		}
+		light("flash", 0.5F, radius, turn, 1F, 0.9F, 0.7F, 0.7F * alpha * left, facing, poseStack, collector);
+		for (int i = 0; i < 2; i++) light("glow", 1F + 3F * i, 2.6F - 0.8F * i, 0F, 1F, 0.85F, 0.45F, left, facing, poseStack, collector);
 	}
 
 	/** Small: a short row of lights with a brighter middle, over at once. */
@@ -129,14 +163,18 @@ final class Flash {
 		Vector3f way = new Vector3f(speed).add(0F, 0F, -gravity * age);
 		Vector3f tail = new Vector3f(way).mul(-Math.min(trail, age + 0.004F) * UNIT).add(head);
 		int color = 0xFF000000 | Math.round(r * 255F) << 16 | Math.round(g * 255F) << 8 | Math.round(b * 255F);
-		collector.submitCustomGeometry(poseStack, RenderTypes.energySwirl(textures.get("glow"), 0F, 0F), (pose, buffer) -> {
+		pieces.add(new Piece(away(head, facing, poseStack), RenderTypes.energySwirl(textures.get("glow"), 0F, 0F), (pose, buffer) -> {
 			Vector3f from = pose.pose().transformPosition(new Vector3f(tail)), to = pose.pose().transformPosition(new Vector3f(head));
 			Vector3f along = new Vector3f(to).sub(from).mul(0.5F), middle = new Vector3f(from).add(along);
 			Vector3f side = new Vector3f(along).cross(new Vector3f(0F, 0F, 1F).rotate(facing));
 			if (side.lengthSquared() < 1E-12F) return;
 			side.normalize(radius * UNIT * pose.pose().getColumn(0, new Vector3f()).length());
 			square(buffer, middle, along, side, color, LightCoordsUtil.FULL_BRIGHT);
-		});
+		}));
+	}
+
+	private static float away(Vector3f place, Quaternionf facing, PoseStack poseStack) {
+		return -poseStack.last().pose().transformPosition(new Vector3f(place)).dot(new Vector3f(0F, 0F, 1F).rotate(facing));
 	}
 
 	private static void smoke(float age, Random random, Quaternionf facing, PoseStack poseStack, SubmitNodeCollector collector, int light) {
@@ -145,7 +183,7 @@ final class Flash {
 		for (int i = 0; i < 4; i++) {
 			float turn = random.nextFloat() * (float) Math.PI * 2F, radius = between(random, 2F, 4F) * (1F + 2F * gone), speed = between(random, 100F, 120F);
 			int alpha = Math.round(255F * 0.235F * Math.min(1F, (1F - gone) / 0.9F));
-			quad(RenderTypes.entityTranslucent(textures.get("smoke_" + i)), 1F + speed * age * (1F - 0.5F * gone), radius, turn, alpha << 24 | 0xC8C8C8, light, facing, poseStack, collector);
+			quad(RenderTypes.entityTranslucent(textures.get("smoke_" + i)), new Vector3f(1F + speed * age * (1F - 0.5F * gone), 0F, 0F), radius, turn, alpha << 24 | 0xC8C8C8, light, facing, poseStack, collector);
 		}
 	}
 
@@ -154,19 +192,24 @@ final class Flash {
 	}
 
 	private static void light(String picture, float along, float radius, float turn, float r, float g, float b, float strength, Quaternionf facing, PoseStack poseStack, SubmitNodeCollector collector) {
+		light(picture, new Vector3f(along, 0F, 0F), radius, turn, r, g, b, strength, facing, poseStack, collector);
+	}
+
+	/** @param place from the muzzle: along the barrel and beside it */
+	private static void light(String picture, Vector3f place, float radius, float turn, float r, float g, float b, float strength, Quaternionf facing, PoseStack poseStack, SubmitNodeCollector collector) {
 		int color = 0xFF000000 | Math.round(r * strength * 255F) << 16 | Math.round(g * strength * 255F) << 8 | Math.round(b * strength * 255F);
-		quad(RenderTypes.energySwirl(textures.get(picture), 0F, 0F), along, radius, turn, color, LightCoordsUtil.FULL_BRIGHT, facing, poseStack, collector); // adds to what is behind
+		quad(RenderTypes.energySwirl(textures.get(picture), 0F, 0F), place, radius, turn, color, LightCoordsUtil.FULL_BRIGHT, facing, poseStack, collector); // adds to what is behind
 	}
 
 	/** Turned to the camera. Lengths in CS2's units. */
-	private static void quad(RenderType type, float along, float radius, float turn, int color, int light, Quaternionf facing, PoseStack poseStack, SubmitNodeCollector collector) {
-		collector.submitCustomGeometry(poseStack, type, (pose, buffer) -> {
-			Vector3f middle = pose.pose().transformPosition(new Vector3f(along * UNIT, 0F, 0F));
+	private static void quad(RenderType type, Vector3f place, float radius, float turn, int color, int light, Quaternionf facing, PoseStack poseStack, SubmitNodeCollector collector) {
+		pieces.add(new Piece(away(new Vector3f(place).mul(UNIT), facing, poseStack), type, (pose, buffer) -> {
+			Vector3f middle = pose.pose().transformPosition(new Vector3f(place).mul(UNIT));
 			float size = radius * UNIT * pose.pose().getColumn(0, new Vector3f()).length();
 			Vector3f right = new Vector3f((float) Math.cos(turn), (float) Math.sin(turn), 0F).mul(size).rotate(facing);
 			Vector3f up = new Vector3f((float) -Math.sin(turn), (float) Math.cos(turn), 0F).mul(size).rotate(facing);
 			square(buffer, middle, right, up, color, light);
-		});
+		}));
 	}
 
 	private static void square(VertexConsumer buffer, Vector3f middle, Vector3f right, Vector3f up, int color, int light) {
@@ -179,6 +222,11 @@ final class Flash {
 	private static void corner(VertexConsumer buffer, Vector3f middle, Vector3f right, Vector3f up, float x, float y, int color, int light) {
 		buffer.addVertex(middle.x + right.x * x + up.x * y, middle.y + right.y * x + up.y * y, middle.z + right.z * x + up.z * y)
 				.setColor(color).setUv(x * 0.5F + 0.5F, 0.5F - y * 0.5F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0F, 1F, 0F);
+	}
+
+	/** A soft spot of light; null without the pictures. */
+	static @Nullable Identifier glow() {
+		return prepare() ? textures.get("glow") : null;
 	}
 
 	/** False without the pictures. */

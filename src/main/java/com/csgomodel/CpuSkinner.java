@@ -5,6 +5,7 @@ import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * CPU linear-blend skinning. Input: world matrices for every node (scene space).
@@ -16,11 +17,21 @@ final class CpuSkinner {
 		public final GltfModel.Primitive source;
 		public final float[] positions;
 		public final float[] normals;
+		/** Usually those of the source. */
+		float[] uv;
+		/** Another shape than that of the source, or null. */
+		private float[] bent;
 
 		SkinnedPrimitive(GltfModel.Primitive source) {
 			this.source = source;
 			this.positions = new float[source.vertexCount() * 3];
 			this.normals = new float[source.vertexCount() * 3];
+			this.uv = source.uv0();
+		}
+
+		/** The other shapes of the source to use from now on, and how far each. */
+		void bend(Map<String, Float> weights) {
+			bent = CpuSkinner.bent(source, weights);
 		}
 	}
 
@@ -56,6 +67,27 @@ final class CpuSkinner {
 		}
 	}
 
+	/** The positions of a primitive with some of its other shapes. */
+	static float[] bent(GltfModel.Primitive source, Map<String, Float> weights) {
+		float[] out = null;
+		for (GltfModel.Morph morph : source.morphs()) {
+			float weight = weights.getOrDefault(morph.name(), 0F);
+			if (weight == 0F) continue;
+			if (out == null) out = source.positions().clone();
+			for (int i = 0; i < out.length; i++) out[i] += morph.moves()[i] * weight;
+		}
+		return out == null ? source.positions() : out;
+	}
+
+	/** Where a bone takes what hangs on it, from how the model was made. */
+	Matrix4f fromBone(int output, int bone, Matrix4f[] nodeWorld) {
+		GltfModel.Skin skin = model.skins().get(primitiveSkin[output]);
+		for (int k = 0; k < skin.joints().length; k++) {
+			if (skin.joints()[k] == bone) return new Matrix4f(nodeWorld[bone]).mul(new Matrix4f().set(skin.inverseBind(), 16 * k));
+		}
+		return new Matrix4f(nodeWorld[bone]);
+	}
+
 	public List<SkinnedPrimitive> outputs() {
 		return outputs;
 	}
@@ -73,7 +105,7 @@ final class CpuSkinner {
 		for (int i = 0; i < outputs.size(); i++) {
 			SkinnedPrimitive out = outputs.get(i);
 			GltfModel.Primitive p = out.source;
-			float[] pos = p.positions();
+			float[] pos = out.bent == null ? p.positions() : out.bent;
 			float[] nrm = p.normals();
 			int vc = p.vertexCount();
 			if (primitiveSkin[i] < 0) {

@@ -55,7 +55,7 @@ final class Assets {
 	}
 
 	/** What someone looks like, on the skeleton of {@link All#body}. */
-	record Skin(String name, Loaded body, Loaded arms) {}
+	record Skin(String name, Loaded body, Loaded arms, @Nullable Eyes eyes) {}
 
 	/** body and arms come from the same file: the skeleton and its motions, for all skins. There is at least one skin. */
 	record All(Loaded body, Loaded arms, Map<Kind, Loaded> weapons, List<Skin> skins) {}
@@ -147,7 +147,7 @@ final class Assets {
 				boolean older = !Files.isDirectory(folder.resolve("phoenix_1"));
 				Loaded body = load(folder, "sas", mesh -> mesh.contains("thirdperson"), animation -> animation.contains("/world/") || animation.contains("/celebrate/"), older);
 				Loaded arms = load(folder, "sas", mesh -> mesh.contains("firstperson"), animation -> animation.contains("/viewmodel/"), older);
-				List<Skin> skins = older ? List.of(new Skin("sas", body, arms)) : loadPhoenix(folder, body.model(), arms.model());
+				List<Skin> skins = older ? List.of(new Skin("sas", body, arms, null)) : loadPhoenix(folder, body.model(), arms.model());
 				if (older) CsgoModelClient.LOGGER.warn("[cshud] no phoenix_1 at {}, everybody is the one of the older versions", folder);
 				all = new All(body, arms, weapons, skins);
 				CsgoModelClient.LOGGER.info("[cshud] models loaded in {} ms ({} + {} animations, {} skins)", (System.nanoTime() - start) / 1_000_000,
@@ -177,10 +177,11 @@ final class Assets {
 		Map<String, Source> outside = new HashMap<>(), near = new HashMap<>(); // several have the same gloves and trousers
 		for (int i = 1; i <= PHOENIX; i++) {
 			String name = "phoenix_" + i;
-			GltfModel ownBody = read(folder, name, mesh -> mesh.contains("thirdperson"), animation -> false);
+			Eyes.Opened opened = Eyes.open(read(folder, name, mesh -> mesh.contains("thirdperson"), animation -> false), i - 1);
+			GltfModel ownBody = opened.model();
 			GltfModel ownArms = read(folder, name, mesh -> mesh.contains("firstperson"), animation -> false);
 			skins.add(new Skin(name, new Loaded(Dressing.on(body, ownBody), images(folder.resolve(name), ownBody, outside, LARGEST_OUTSIDE)),
-					new Loaded(Dressing.on(arms, ownArms), images(folder.resolve(name), ownArms, near, Integer.MAX_VALUE))));
+					new Loaded(Dressing.on(arms, ownArms), images(folder.resolve(name), ownArms, near, Integer.MAX_VALUE)), opened.eyes()));
 		}
 		return List.copyOf(skins);
 	}
@@ -279,6 +280,14 @@ final class Assets {
 		List<NativeImage> levels = new ArrayList<>(List.of(image));
 		while (image.getWidth() > 1 && image.getHeight() > 1) levels.add(image = half(image));
 		return levels.toArray(NativeImage[]::new);
+	}
+
+	/** A picture and smaller versions of it, together so many. */
+	static NativeImage[] smaller(NativeImage image, int count) {
+		NativeImage[] levels = new NativeImage[count];
+		levels[0] = image;
+		for (int i = 1; i < count; i++) levels[i] = half(levels[i - 1]);
+		return levels;
 	}
 
 	/** In the memory of the pictures itself: copies of them would be more than everything else that the mod needs. */

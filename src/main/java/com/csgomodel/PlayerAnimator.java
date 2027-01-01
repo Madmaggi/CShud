@@ -4,6 +4,7 @@ import com.csgomodel.gltf.GltfModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.Item;
 import org.joml.Matrix4f;
 import org.jspecify.annotations.Nullable;
 
@@ -45,6 +46,9 @@ final class PlayerAnimator {
 	/** The next grenade is in the hand before the motion ends. */
 	private static final float THROW_LENGTH = 0.8F, RELEASE = 0.1F;
 	private static final float RECOIL_LENGTH = 0.15F, RECOIL_DEGREES = 4F;
+
+	/** Taking a weapon out goes over into holding it for so long. */
+	private static final float DRAW_FADE = 0.25F;
 
 	private static final float JUMP_LENGTH = 0.4F;
 
@@ -93,6 +97,13 @@ final class PlayerAnimator {
 	private boolean secondSwing;
 	private boolean throwing, planting;
 	private float shotAt = -10F;
+
+	/** What was in the hand at the last look, and the motion of taking it out. */
+	private @Nullable Kind held;
+	private @Nullable Item heldItem;
+	private int heldSlot;
+	private boolean known;
+	private float drawnAt = -10F;
 	private int shots;
 
 	private float jumpedAt = -10F;
@@ -163,7 +174,8 @@ final class PlayerAnimator {
 			playerId = player.getId();
 			clip = "";
 			velocityX = velocityZ = airTime = 0F;
-			attackStart = shotAt = fadeStart = jumpedAt = flinchAt = -10F;
+			attackStart = shotAt = fadeStart = jumpedAt = flinchAt = drawnAt = -10F;
+			known = false;
 			feet = turnSpeed = 0F;
 			lastView = viewYaw;
 			step = whole = null;
@@ -175,6 +187,7 @@ final class PlayerAnimator {
 			feet = turnSpeed = 0F;
 			lastView = viewYaw;
 			step = null;
+			known = false;
 			lastHurt = player.hurtTime;
 		}
 		float dt = Math.clamp(now - lastNow, 0F, 0.1F);
@@ -193,7 +206,7 @@ final class PlayerAnimator {
 		}
 		wasOnGround = player.onGround();
 
-		boolean attacked = readAttacks(player, kind, now);
+		boolean attacked = readAttacks(player, kind, now), taken = takesOut(player, kind) && !attacked;
 		if (wholeBody(player, viewYaw, speed, attacked, now, outside)) return shown;
 
 		String wanted = inAir && now - jumpedAt < JUMP_LENGTH && !player.isPassenger() && !player.isFallFlying() ? jump : choose(player, stance, viewYaw, speed);
@@ -212,6 +225,7 @@ final class PlayerAnimator {
 			attackStart = -10F;
 			fade(now);
 		}
+		takeOut(kind, taken, now);
 		float attack = now - attackStart;
 		float length = throwing ? THROW_LENGTH : planting ? clips.get(PLANT).duration() : ATTACK_LENGTH;
 		if (attack < length && stance == Stance.KNIFE) {
@@ -225,6 +239,41 @@ final class PlayerAnimator {
 		giveWay(player, stance, now);
 		show(now);
 		return shown;
+	}
+
+	/** Whether something else has come into the hand since the last look. */
+	private boolean takesOut(AbstractClientPlayer player, @Nullable Kind kind) {
+		Item item = player.getMainHandItem().getItem(); // not the whole stack: servers rewrite its data all the time
+		int slot = player instanceof LocalPlayer own ? own.getInventory().getSelectedSlot() : 0;
+		boolean other = known && (kind != held || slot != heldSlot || item != heldItem && !player.getMainHandItem().isEmpty());
+		known = true;
+		held = kind;
+		heldItem = item;
+		heldSlot = slot;
+		return other;
+	}
+
+	/** CS2's motion of taking out this weapon, with the upper body only. */
+	private void takeOut(@Nullable Kind kind, boolean taken, float now) {
+		ClipSampler draw = kind == null ? null : clips.get(kind.draw);
+		if (draw == null) {
+			drawnAt = -10F;
+			return;
+		}
+		if (taken) {
+			fade(now);
+			drawnAt = now;
+			attackStart = -10F;
+		}
+		float time = now - drawnAt;
+		if (time < 0F || time >= draw.duration()) return;
+		attackPose.copyFrom(target);
+		draw.apply(time, false, attackPose);
+		if (taken) { // it does not turn out of the way the last one was held
+			from.gripPosition.set(attackPose.gripPosition);
+			from.gripRotation.set(attackPose.gripRotation);
+		}
+		target.mix(attackPose, Math.min(1F, (draw.duration() - time) / DRAW_FADE), upperBody);
 	}
 
 	private void show(float now) {
@@ -283,6 +332,11 @@ final class PlayerAnimator {
 	/** The body does as it likes: nothing in the hands, and it does not follow the view. */
 	boolean isWhole() {
 		return whole != null;
+	}
+
+	/** Lying dead. */
+	boolean isFallen(float now) {
+		return whole != null && dying && now - wholeStart > 0.6F;
 	}
 
 	String whole() {
@@ -408,6 +462,8 @@ final class PlayerAnimator {
 			attacked = otherAttacks.attacked(used, player.getMainHandItem());
 		}
 		if (!attacked) return false;
+		if (now - drawnAt < 2F) fade(now);
+		drawnAt = -10F;
 		if (kind != null && kind.gun) {
 			shotAt = now;
 			shots++;

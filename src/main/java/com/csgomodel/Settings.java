@@ -130,9 +130,10 @@ final class Settings {
 	private static final String GREY = " A grey area in Hypixel's rules.";
 	private static final List<String> OFF_ON = CsScreen.OFF_ON;
 
-	/** Both are on the screen of the items. */
+	/** These are on the screen of the items. */
 	static final Option SWAY = onOff("Weapon sway", "Arms and weapons sway a little as you walk, as in CS2", () -> ModConfig.sway, on -> ModConfig.sway = on);
 	static final Option ARROWS = onOff("Hide arrows", "Your own arrows and their sounds are hidden while your bow is a CS2 gun", () -> ModConfig.hideArrows, on -> ModConfig.hideArrows = on);
+	static final Option TRACERS = onOff("Bullet tracers", "Your shots leave a thin line of light for a moment, as in CS2", () -> ModConfig.tracers, on -> ModConfig.tracers = on);
 
 	/** What needs them says so in place of its help while there are none. */
 	static final String NO_MODELS = "Not available: there are no CS2 models in the folder csmodels.";
@@ -148,6 +149,7 @@ final class Settings {
 							onOff("Kill mobs", "Tells when the first mobs of the blood room can be killed. The time is an estimate.", () -> ModConfig.killMobs, on -> ModConfig.killMobs = on),
 							onOff("300 score", "Tells once, with a sound, when the score reaches 300, and on floors 1 to 4 also at 270. The score is worked out by the mod.", () -> ModConfig.score300, on -> ModConfig.score300 = on),
 							onOff("Mask invulnerability", "Seconds that nothing can harm you after a mask or Phoenix saved you, on its picture. Needs Masks & Phoenix.", () -> ModConfig.maskTime, on -> ModConfig.maskTime = on),
+							onOff("Ultimate timer", "The seconds until you can use the ultimate of your class again, on the emblem.", () -> ModConfig.ultimate, on -> ModConfig.ultimate = on),
 							volume("Alert sounds", "The sounds of messages on the HUD: score, kill mobs, room complete, keys, masks, dragons and so on.", () -> ModConfig.alertVolume, volume -> ModConfig.alertVolume = volume).sample(Sounds.Cue.ALERT_COMPLETE))).whileUi(),
 					new Section("Floor 7", List.of(
 							onOff("Damage ticks", "Below the clock: the time until Storm's pads and Goldor hurt again. Red when that is soon.", () -> ModConfig.damageTicks, on -> ModConfig.damageTicks = on),
@@ -162,17 +164,17 @@ final class Settings {
 							main("Your avatar", "You become a CS2 character, seen from outside.", () -> ModConfig.avatar, on -> ModConfig.avatar = on).model(),
 							main("Teammate avatars", "Your team become CS2 characters, on your screen only. Hitboxes and name tags stay the same.", () -> ModConfig.team, on -> ModConfig.team = on).model()
 									.warn("Lowers your FPS and may cause unexpected problems"),
-							onOff("Surface detail", "The relief, shine and metal of CS2's materials. Off is faster.", () -> ModConfig.surfaces, on -> ModConfig.surfaces = on).model())),
+							onOff("HD models", "Finer relief, shine and metal on CS2 weapons, gloves and characters. Off is faster.", () -> ModConfig.surfaces, on -> ModConfig.surfaces = on).model())),
 					new Section("Effects", List.of(
 							main("Run start & death effects", "Colors, sounds and banners before a run, at its start and at your death, and your fallen body as a CS2 character. The banners need CS2 UI.", () -> ModConfig.effects, on -> ModConfig.effects = on).model())),
 					new Section("Volume", List.of(
-							volume("Master volume", "How loud everything is, also the alerts. The other volumes are shares of this one.", () -> ModConfig.sound ? ModConfig.soundVolume : 0, volume -> {
+							volume("Master volume", "How loud everything is, also the alerts. The other volumes are shares of this one, also those of the weapons in CS Items.", () -> ModConfig.sound ? ModConfig.soundVolume : 0, volume -> {
 								ModConfig.soundVolume = volume;
 								ModConfig.sound = true; // may be off by a command
 							}),
-							volume("Weapons", "Drawing, swinging, shooting and throwing.", () -> ModConfig.weaponVolume, volume -> ModConfig.weaponVolume = volume).sample(Sounds.Cue.KNIFE_SWING),
 							volume("Footsteps & hits", "Your steps and landings, those of your team, and being hit.", () -> ModConfig.stepVolume, volume -> ModConfig.stepVolume = volume).sample(Sounds.Cue.HURT_BODY),
 							volume("Run start, end & death", "The countdown, the voices and the music.", () -> ModConfig.effectVolume, volume -> ModConfig.effectVolume = volume).sample(Sounds.Cue.COUNT),
+							onOff("Room echo", "Your shots echo in rooms, as in CS2: more in halls, nothing in the open.", () -> ModConfig.echo, on -> ModConfig.echo = on).model(),
 							onOff("Teammate footsteps", "Steps of your team sound like CS2. They are heard from as far as ever.", () -> ModConfig.teamSteps, on -> ModConfig.teamSteps = on).model(),
 							onOff("Hit sounds", "Being hit sounds like CS2." + GREY, () -> ModConfig.hurtSound, on -> ModConfig.hurtSound = on).model())))));
 
