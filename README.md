@@ -28,6 +28,8 @@ Some parts are still a **grey area** of Hypixel's rules, because they show thing
 
 ## Install
 
+**Video guide: [How to install CSHUD](https://youtu.be/ujX8Unrpe3Y)**
+
 1. Install Minecraft 26.2 or 26.3 with [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) and the CSHUD jar from [Releases](../../releases/latest) into the `mods` folder. There is one jar for each Minecraft version: `+26.2` or `+26.3` in the name says which. Remove the jar of an older CSHUD.
 3. Join Hypixel, type `/cshud` and turn on **CS2 UI**. **The HUD is off until you do this**, and it only shows inside dungeons.
