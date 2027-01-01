@@ -89,7 +89,7 @@ The mod is in `build/libs`.
 
 ## Thanks
 
-These Hypixel SkyBlock mods showed how things in dungeons can be recognised: [Odin](https://github.com/odtheking/Odin), [NoammAddons](https://github.com/Noamm9/NoammAddons), [Skyblocker](https://github.com/SkyblockerMod/Skyblocker), NoFrills and [Skytils](https://github.com/Skytils/SkytilsMod). No code of theirs is included.
+These Hypixel SkyBlock mods showed how things in dungeons can be recognised: [Odin](https://github.com/odtheking/Odin), [NoammAddons 1.3.8](https://github.com/Noamm9/NoammAddons/releases/tag/1.3.8) (the version under CC0-1.0), [Skyblocker](https://github.com/SkyblockerMod/Skyblocker), NoFrills and [Skytils](https://github.com/Skytils/SkytilsMod). No code of theirs is included.
 
 ## License
 
