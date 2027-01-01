@@ -178,10 +178,27 @@ public final class GltfLoader {
 					if (idx < 0 || idx >= vc) throw new IOException(name + ": index " + idx + " out of range (" + vc + " vertices)");
 				}
 				int material = p.has("material") ? p.get("material").getAsInt() : -1;
-				out.add(new GltfModel.Primitive(mi, meshName, pi, material, vc, pos, nrm, uv, joints, weights, indices));
+				out.add(new GltfModel.Primitive(mi, meshName, pi, material, vc, pos, nrm, uv, joints, weights, indices, readMorphs(acc, mesh, p, vc)));
 			}
 		}
 		return out;
+	}
+
+	/** The other shapes of a primitive that have a name and move something. */
+	private static List<GltfModel.Morph> readMorphs(AccessorReader acc, JsonObject mesh, JsonObject primitive, int vc) throws IOException {
+		JsonObject extras = mesh.has("extras") && mesh.get("extras").isJsonObject() ? mesh.getAsJsonObject("extras") : new JsonObject();
+		JsonArray names = arr(extras, "targetNames"), targets = arr(primitive, "targets");
+		List<GltfModel.Morph> out = new ArrayList<>();
+		for (int i = 0; i < Math.min(names.size(), targets.size()); i++) {
+			JsonObject target = targets.get(i).getAsJsonObject();
+			if (!target.has("POSITION")) continue;
+			float[] moves = acc.readMoves(target.get("POSITION").getAsInt());
+			if (moves.length != vc * 3) throw new IOException("shape " + names.get(i) + ": " + moves.length / 3 + " moves for " + vc + " vertices");
+			boolean any = false;
+			for (float move : moves) any |= move != 0F;
+			if (any) out.add(new GltfModel.Morph(names.get(i).getAsString(), moves));
+		}
+		return List.copyOf(out);
 	}
 
 	private static void checkCount(AccessorReader acc, int a, int vc, int comps, String what) throws IOException {

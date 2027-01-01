@@ -114,8 +114,9 @@ public final class DungeonTexts {
 		BossMap.tick(ticks);
 		Lightning.tick(ticks);
 		Leaps.tick(minecraft);
-		KillMobs.tick();
+		KillMobs.tick(ticks);
 		Masks.tick();
+		if (Dungeon.isInside() && minecraft.player != null) Ultimate.tick(minecraft.player);
 		if (Dungeon.isInside()) Score.tick(minecraft);
 		if (--untilLook > 0) return;
 		untilLook = INTERVAL_TICKS;
@@ -219,6 +220,7 @@ public final class DungeonTexts {
 		Leaps.clear();
 		KillMobs.clear();
 		Masks.clear();
+		Ultimate.clear();
 		Bosses.newRun();
 	}
 
@@ -289,6 +291,7 @@ public final class DungeonTexts {
 			else if (Words.isDragonCounted(plain)) Dragons.counted();
 			KillMobs.read(plain);
 			Masks.read(plain);
+			Ultimate.read(plain);
 			if (Words.has(plain, "chest", "locked")) GameHud.locked();
 			if (GameHud.isOn()) Notices.read(message);
 		} catch (Exception e) {

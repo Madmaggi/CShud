@@ -5,7 +5,7 @@ import java.util.Set;
 
 /** A feature that throws is switched off until the game is restarted (logged once), and vanilla takes over. */
 public final class Safety {
-	public enum Feature { ASSETS, THIRD_PERSON, FIRST_PERSON, SOUND, HUD, ROOM, MAP, CHECK, START, DEATH, COLOURS, TEAM, SETTINGS, SCOPE, ARROWS }
+	public enum Feature { ASSETS, THIRD_PERSON, FIRST_PERSON, SOUND, HUD, ROOM, MAP, CHECK, START, DEATH, COLOURS, TEAM, SETTINGS, SCOPE, ARROWS, TRACER }
 
 	private static final Set<Feature> DISABLED = EnumSet.noneOf(Feature.class);
 

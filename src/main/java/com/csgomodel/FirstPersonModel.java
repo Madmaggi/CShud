@@ -17,6 +17,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -31,6 +32,8 @@ public final class FirstPersonModel {
 	 * with 70. This much wider and higher they take as much of the screen as in CS, which is also more than vanilla's items.
 	 */
 	private static final float SIZE = 1.38F;
+	/** How far up from the middle the view of the hands goes, at a distance of one: half of the game's 70 degrees. */
+	private static final float VIEW = (float) Math.tan(Math.toRadians(35D));
 	private static final float FADE = 0.08F;
 	/** The time may go back by a part of a tick between two draws; only more than this is a new clock. */
 	private static final float CLOCK_RESET = 0.5F;
@@ -39,6 +42,8 @@ public final class FirstPersonModel {
 	private static Matrix4f[] world;
 	private static int hand;
 	private static Map<String, ClipSampler> clips;
+	/** Where each weapon is held while it is idle: how far to the right of the middle, at a distance of one. */
+	private static final Map<Kind, Float> grips = new EnumMap<>(Kind.class);
 	private static SkeletonPose from;
 	private static SkeletonPose target;
 	private static SkeletonPose shown;
@@ -55,8 +60,9 @@ public final class FirstPersonModel {
 	private static int attack;
 	private static float shotAt = -10F;
 	private static int shots;
+	/** A shot of which Tracer does not know yet. */
+	private static boolean fired;
 	private static int inspectStart;
-	private static final Quaternionf NOT_TURNED = new Quaternionf();
 
 	private FirstPersonModel() {}
 
@@ -95,6 +101,8 @@ public final class FirstPersonModel {
 		animate(player, held, now, (player.tickCount + partialTick) / 20F);
 		shown.computeWorld(world);
 
+		// the game gives the axes of the world here, Iris those of the view
+		Quaternionf facing = poseStack.last().pose().getNormalizedRotation(new Quaternionf());
 		poseStack.pushPose();
 		if (ModConfig.sway) {
 			Sway.undoBobbing(poseStack);
@@ -105,25 +113,57 @@ public final class FirstPersonModel {
 		float yBob = Mth.lerp(partialTick, player.yBobO, player.yBob);
 		poseStack.rotate(Axis.XP.rotationDegrees((player.getViewXRot(partialTick) - xBob) * 0.1F));
 		poseStack.rotate(Axis.YP.rotationDegrees((player.getViewYRot(partialTick) - yBob) * 0.1F));
+		resize(poseStack, now, Loadout.inHand(player).size() / 100F, player.getMainArm() == HumanoidArm.LEFT);
 		poseStack.scale(player.getMainArm() == HumanoidArm.LEFT ? -SIZE : SIZE, SIZE, 1F);
 		poseStack.rotate(Axis.YP.rotationDegrees(180F)); // the model looks to +Z, the view to -Z
+		Vector3f muzzle = now.gun ? Parts.muzzle(now, assets) : null;
+		Parts.Fire fire = Flash.fire(now, lastNow - shotAt, Parts.grip(world[hand], shown), muzzle);
 		if (!player.isInvisible()) { // as vanilla: only the item is seen then
 			Skins.Worn look = Skins.arms(Skins.own(assets));
 			look.skinner().skin(world);
-			Parts.drawSkinned(look.skinner(), look.textures(), poseStack, collector, light, OverlayTexture.NO_OVERLAY, 0xFF, 0);
+			Parts.inHand = true;
+			Parts.drawSkinned(look.skinner(), look.textures(), fire, poseStack, collector, light, OverlayTexture.NO_OVERLAY, 0xFF, 0);
 		}
+		Parts.inHand = true;
 		boolean flying = now.thrown && now.attacks.contains(clip); // CS2's motion starts as it leaves the hand, like the game's throw
-		if (!flying) Parts.drawWeapon(Finish.on(Parts.weapon(now, assets, shown), held), world[hand], shown, poseStack, collector, light, OverlayTexture.NO_OVERLAY, 0xFF, 0);
-		Vector3f muzzle = now.gun ? Parts.muzzle(now, assets) : null;
-		if (muzzle != null) Flash.draw(now, true, lastNow - shotAt, shots, Parts.grip(world[hand], shown), muzzle, NOT_TURNED, poseStack, collector, light);
+		if (!flying) Parts.drawWeapon(Finish.on(Parts.weapon(now, assets, shown), held), world[hand], shown, fire, poseStack, collector, light, OverlayTexture.NO_OVERLAY, 0xFF, 0);
+		Parts.inHand = false;
+		if (fired) {
+			Matrix4f seen = new Matrix4f(poseStack.last().pose()).mul(Parts.grip(world[hand], shown));
+			Tracer.fire(now, player, partialTick, muzzle == null ? null : seen.transformPosition(new Vector3f(muzzle)).rotate(facing.conjugate(new Quaternionf())));
+		}
+		fired = false;
+		if (muzzle != null) Flash.draw(now, true, lastNow - shotAt, shots, Parts.grip(world[hand], shown), muzzle, facing, poseStack, collector, light);
 		poseStack.popPose();
+	}
+
+	/** Towards the lower edge of the screen or away from it, straight below the hand with the weapon: it stays where it is from left to right. */
+	private static void resize(PoseStack poseStack, Kind now, float size, boolean left) {
+		if (size == 1F) return;
+		float side = grips.computeIfAbsent(now, FirstPersonModel::side) * (left ? -1F : 1F);
+		poseStack.mulPose(new Matrix4f().m00(size).m11(size).m20((size - 1F) * side).m21((1F - size) * VIEW));
+	}
+
+	/** Of the idle motion, not of the one shown now, so that the motions do not move it. */
+	private static float side(Kind kind) {
+		GltfModel model = preparedFor.arms().model();
+		SkeletonPose pose = new SkeletonPose(model);
+		Matrix4f[] bones = Parts.matrices(model);
+		clips.get(kind.idle).apply(0F, true, pose);
+		pose.computeWorld(bones);
+		Vector3f grip = Parts.grip(bones[hand], pose).getTranslation(new Vector3f());
+		if (kind == Kind.C4) grip.add(bones[Parts.bone(model, "hand_L")].getTranslation(new Vector3f())).mul(0.5F); // between the hands
+		return -grip.x / grip.z * SIZE;
 	}
 
 	/** What the hands do while they are not drawn, so that it goes on where it should be. */
 	public static void follow(LocalPlayer player, float partialTick) {
 		prepare(Assets.get());
 		Kind now = Kind.inHand(player);
-		if (now != null) animate(player, player.getMainHandItem(), now, (player.tickCount + partialTick) / 20F);
+		if (now == null) return;
+		animate(player, player.getMainHandItem(), now, (player.tickCount + partialTick) / 20F);
+		if (fired) Tracer.fire(now, player, partialTick, null);
+		fired = false;
 	}
 
 	/** The clip shown now. */
@@ -167,6 +207,7 @@ public final class FirstPersonModel {
 			if (kind.gun) {
 				shotAt = now;
 				shots++;
+				fired = true;
 			}
 		} else if ((kind.thrown || kind == Kind.C4) && kind.attacks.contains(clip)) {
 			if (now - clipStart >= clips.get(clip).duration() && !held.isEmpty()) play(kind.draw, now, false); // the next one
@@ -201,6 +242,7 @@ public final class FirstPersonModel {
 		world = Parts.matrices(model);
 		hand = Parts.bone(model, "hand_R");
 		clips = new HashMap<>();
+		grips.clear();
 		for (GltfModel.Animation animation : model.animations()) {
 			clips.put(animation.name().substring(animation.name().lastIndexOf('/') + 1), new ClipSampler(model, animation, hand, Parts.bone(model, "wpn"), Parts.matrices(model)));
 		}

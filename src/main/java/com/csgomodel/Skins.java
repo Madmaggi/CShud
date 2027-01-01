@@ -20,7 +20,7 @@ import java.util.Set;
  */
 final class Skins {
 	/** Ready to be drawn. Used by one player after the other: what is drawn is copied out at once. */
-	record Worn(CpuSkinner skinner, List<Identifier> textures) {}
+	record Worn(CpuSkinner skinner, List<Identifier> textures, @Nullable Eyes eyes) {}
 
 	private static @Nullable ClientLevel level;
 	/** Numbers of the skins in the order in which they are given out; the first is the own one. */
@@ -88,18 +88,22 @@ final class Skins {
 	}
 
 	static Worn body(Assets.Skin skin) {
-		return worn(skin, skin.body(), "body");
+		return worn(skin, skin.body(), "body", skin.eyes());
 	}
 
 	static Worn arms(Assets.Skin skin) {
-		return worn(skin, skin.arms(), "arms");
+		return worn(skin, skin.arms(), "arms", null);
 	}
 
-	private static Worn worn(Assets.Skin skin, Assets.Loaded loaded, String part) {
+	private static Worn worn(Assets.Skin skin, Assets.Loaded loaded, String part, @Nullable Eyes eyes) {
 		if (preparedFor != Assets.get()) {
 			preparedFor = Assets.get();
 			worn.clear();
 		}
-		return worn.computeIfAbsent(skin.name() + part, key -> new Worn(new CpuSkinner(loaded.model()), Parts.textures(loaded, part)));
+		return worn.computeIfAbsent(skin.name() + part, key -> {
+			List<Identifier> textures = Parts.textures(loaded, part, Surface.Look.BODY);
+			if (eyes != null) eyes.prepare(loaded, textures);
+			return new Worn(new CpuSkinner(loaded.model()), textures, eyes);
+		});
 	}
 }

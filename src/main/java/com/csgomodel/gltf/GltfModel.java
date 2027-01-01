@@ -51,8 +51,12 @@ public record GltfModel(
 			float[] uv0,       // uv or null
 			int[] joints0,     // 4 per vertex, skin-local joint indices, or null
 			float[] weights0,  // 4 per vertex, or null
-			int[] indices      // triangle list
+			int[] indices,     // triangle list
+			List<Morph> morphs
 	) {}
+
+	/** Another shape of a primitive: how far each vertex moves (xyz). */
+	public record Morph(String name, float[] moves) {}
 
 	/** joints[i] is a node index; inverseBind has 16 floats (column-major) per joint. */
 	public record Skin(String name, int[] joints, float[] inverseBind, int skeleton) {}

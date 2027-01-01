@@ -55,7 +55,7 @@ enum Finish {
 				String name = "dynamic/" + knife.model + "/" + finish.name().toLowerCase(Locale.ROOT);
 				colour = register(name, images[0]);
 				relief = register(name + "_detail", images[1]);
-				Parts.surface(colour, relief);
+				Parts.surface(colour, relief, finish == FADE || finish == DOPPLER || finish == MARBLE ? Surface.Look.PEARL : Surface.Look.PAINT, () -> Assets.finish(knife, finish.name().toLowerCase(Locale.ROOT)));
 				CsgoModelClient.LOGGER.info("[cshud] {}: {}", knife.title, finish.title);
 			} catch (RuntimeException e) {
 				CsgoModelClient.LOGGER.warn("[cshud] {} has no {} in the model folder, it stays plain", knife.title, finish.title, e.getCause());
@@ -78,7 +78,7 @@ enum Finish {
 			}
 			TextureManager textures = Minecraft.getInstance().getTextureManager();
 			if (colour != null) {
-				Parts.surface(colour, null);
+				Parts.surface(colour, null, Surface.Look.PAINT, null);
 				textures.release(colour);
 			}
 			if (relief != null) textures.release(relief);

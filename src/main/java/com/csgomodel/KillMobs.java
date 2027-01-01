@@ -6,27 +6,30 @@ import org.jspecify.annotations.Nullable;
 /**
  * When the first mobs of the blood room can be killed, for a few seconds on the band that also counts down to being revived.
  * The server does not tell: it is a usual time after the Watcher's first words, different on every floor, as other mods use it.
+ * Counted in ticks of the server, so that it does not come too early when the server is slow.
  */
 final class KillMobs {
-	/** Seconds from the Watcher's first words, for the entrance and floors 1 to 7. */
-	private static final float[] WAIT = {24F, 29F, 25F, 25F, 25F, 23.5F, 23.5F, 21F};
+	/** Ticks of the server from the Watcher's first words, for the entrance and floors 1 to 7. */
+	private static final int[] WAIT = {480, 580, 500, 500, 500, 470, 470, 420};
 	private static final float SHOWN = 3F;
 
 	/** The door opened while the player was here, so the next words of the Watcher are his first. */
-	private static boolean open, heard;
+	private static boolean open, spoken, heard;
+	/** Ticks of all and those that are left; and when it was time, 0: not yet. */
+	private static int wait;
+	private static float left;
 	private static long since;
-	private static float wait;
 
 	private KillMobs() {}
 
 	static void clear() {
-		open = heard = false;
+		open = spoken = heard = false;
 		since = 0L;
 	}
 
 	/** Back in the run: the Watcher may have spoken. */
 	static void back() {
-		if (since == 0L) open = false;
+		if (!spoken) open = false;
 	}
 
 	/** A line of the chat, without its colours. */
@@ -35,14 +38,18 @@ final class KillMobs {
 			open = true;
 		} else if (Words.isWatcherDone(line)) {
 			clear(); // all are dead already
-		} else if (open && since == 0L && Words.isWatcher(line)) {
-			since = System.nanoTime();
-			wait = WAIT[number(Dungeon.floor())];
+		} else if (open && !spoken && Words.isWatcher(line)) {
+			spoken = true;
+			left = wait = WAIT[number(Dungeon.floor())];
 		}
 	}
 
-	/** Heard once, when it is first seen. */
-	static void tick() {
+	/**
+	 * Heard once, when it is first seen.
+	 * @param ticks of the server since the last time
+	 */
+	static void tick(float ticks) {
+		if (spoken && since == 0L && (left -= ticks) <= 0F) since = System.nanoTime() + (long) (left / 20F * 1e9F); // long ago, if that was missed
 		if (heard || !isShown()) return;
 		heard = true;
 		Sounds.alert(Sounds.Cue.ALERT_MOBS, HudPart.ALERTS);
@@ -54,13 +61,13 @@ final class KillMobs {
 		return number < 0 || number >= WAIT.length ? 0 : number;
 	}
 
-	/** Seconds since it is time; negative before. */
+	/** Seconds since it is time. */
 	private static float age() {
-		return (System.nanoTime() - since) / 1e9F - wait;
+		return (System.nanoTime() - since) / 1e9F;
 	}
 
 	private static boolean isTime() {
-		return since != 0L && age() >= 0F && age() < SHOWN + MessageBand.OPENING;
+		return since != 0L && age() < SHOWN + MessageBand.OPENING;
 	}
 
 	/** The band can only be used for one thing, and the time until being revived goes first. */
@@ -74,6 +81,6 @@ final class KillMobs {
 
 	/** For the recorder and the tests. */
 	static String details() {
-		return since == 0L ? "" : isTime() ? "now" : age() < 0F ? String.format(java.util.Locale.ROOT, "%.1f seconds after the first words", wait) : "over";
+		return !spoken ? "" : isTime() ? "now" : since == 0L ? String.format(java.util.Locale.ROOT, "%.1f seconds after the first words", wait / 20F) : "over";
 	}
 }

@@ -28,6 +28,8 @@ enum HudPart {
 	MANA("Mana & Ammo", 0.5F, 1F, 0F, 0.5F, 52F, 965F, 230F, 66F),
 	HOTBAR("Hotbar", 1F, 0F, 1F, 1F, -312F, 762F, 302F, 300F),
 	SCORE("Score", 0F, 1F, 0F, 1F, 22F, 990F, 170F, 54F),
+	/** The game's messages in the looks of {@link ChatLook}, which knows their size; the line to type in stays at the bottom. */
+	CHAT("Chat", 0F, 0F, 0F, 1F, 0F, 0F, 1F, 1F),
 	VANILLA_HOTBAR("Vanilla Hotbar", 0.5F, 1F, 0.5F, 1F, 0F, 0F, 0F, 0F);
 
 	static final float LEAST = 0.5F, MOST = 2F;
@@ -95,18 +97,32 @@ enum HudPart {
 	// ---- on the screen, in its pixels; unit: how many of them one of the lengths here has
 
 	float wide(float unit) {
-		return (this == VANILLA_HOTBAR ? VANILLA_WIDTH * Minecraft.getInstance().getWindow().getGuiScale() : w * unit) * scale;
+		return switch (this) {
+			case VANILLA_HOTBAR -> VANILLA_WIDTH * gui();
+			case CHAT -> ChatLook.closedWidth() * gui();
+			default -> w * unit;
+		} * scale;
 	}
 
 	float tall(float unit) {
-		return (this == VANILLA_HOTBAR ? VANILLA_HEIGHT * Minecraft.getInstance().getWindow().getGuiScale() : h * unit) * scale;
+		return switch (this) {
+			case VANILLA_HOTBAR -> VANILLA_HEIGHT * gui();
+			case CHAT -> ChatLook.closedHeight() * gui();
+			default -> h * unit;
+		} * scale;
+	}
+
+	private static int gui() {
+		return Minecraft.getInstance().getWindow().getGuiScale();
 	}
 
 	private float usualPivotX(int screenWidth, float unit) {
+		if (this == CHAT) return ChatLook.LEFT * gui();
 		return fromX * screenWidth + (x + pivotX * w) * unit;
 	}
 
 	private float usualPivotY(float unit) {
+		if (this == CHAT) return ChatLook.closedBottom() * gui();
 		return (this == VANILLA_HOTBAR ? VANILLA_BOTTOM : y + pivotY * h) * unit;
 	}
 

@@ -46,6 +46,13 @@ abstract class CsScreen extends Screen {
 	float scroll, scrollTo, scrollMost;
 	boolean scrolling;
 	private float grabbedAt;
+	/** A number that is changed by dragging. @param set with each new value, done with the last one */
+	private record Slide(Object what, int x, int wide, int least, int most, IntConsumer set, IntConsumer done) {}
+
+	private @Nullable Slide sliding;
+	private int slid;
+	/** Something was changed by dragging, which is written when the mouse is let go. */
+	private boolean unsaved;
 	private @Nullable Object lit, litNow;
 	private boolean failed;
 
@@ -65,6 +72,7 @@ abstract class CsScreen extends Screen {
 	}
 
 	void save() {
+		unsaved = false;
 		ModConfig.save();
 	}
 
@@ -88,12 +96,20 @@ abstract class CsScreen extends Screen {
 
 	@Override
 	public void removed() {
+		if (unsaved) save();
 		Lettering.forget();
 	}
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
 		scrolling = false;
+		if (sliding != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+			moveTo(event);
+			drag();
+			sliding.done.accept(slid);
+			sliding = null;
+		}
+		if (unsaved) save();
 		return true;
 	}
 
@@ -132,6 +148,7 @@ abstract class CsScreen extends Screen {
 			lastFrame = now;
 			spots.clear();
 			litNow = null;
+			drag();
 			drawAll(passed);
 			if (litNow != null && !litNow.equals(lit)) Sounds.menu(Sounds.Cue.MENU_HOVER);
 			lit = litNow;
@@ -237,6 +254,37 @@ abstract class CsScreen extends Screen {
 		panel(at, middle - h / 2 + edge, knob, knob, faded(is == 1 ? MENU : TEXT, shown));
 		String name = is == 1 ? "ON" : is == 0 ? "OFF" : "CUSTOM";
 		text(name, x - px(12F) - width(name, 18F, Weight.BOLD), middle, 18F, Weight.BOLD, faded(is == 0 ? 0xFF9A9A9A : WHITE, shown));
+	}
+
+	boolean isSliding() {
+		return sliding != null;
+	}
+
+	private void drag() {
+		if (sliding == null) return;
+		int value = Math.round(sliding.least + Math.clamp((mouseX - sliding.x) / (float) sliding.wide, 0F, 1F) * (sliding.most - sliding.least));
+		if (value == slid) return;
+		slid = value;
+		unsaved = true;
+		sliding.set.accept(value);
+	}
+
+	/** A bar with its number to the right of it. @param wide of the bar, in pixels of the screen; set with each new value, done when the mouse is let go */
+	void slider(Object what, int value, int least, int most, int right, int wide, int middle, int top, int bottom, float shown, IntConsumer set, IntConsumer done) {
+		int box = px(80F), high = px(34F), x = right - box - px(20F) - wide, track = px(8F), thumb = px(16F), tall = px(14F);
+		int from = Math.max(middle - high / 2, top), to = Math.min(middle + high / 2, bottom);
+		boolean over = spot(what, x - thumb / 2, from, wide + thumb, to - from, () -> {
+			sliding = new Slide(what, x, wide, least, most, set, done);
+			slid = value;
+			drag();
+		}), is = sliding != null && sliding.what.equals(what);
+		int at = x + Math.round(wide * (value - least) / (float) (most - least));
+		graphics.fill(x, middle - track / 2, x + wide, middle - track / 2 + track, faded(0x20CCCCCC, shown));
+		graphics.fill(x, middle - track / 2, at, middle - track / 2 + track, faded(0x80CCCCCC, shown));
+		panel(at - thumb / 2, middle - tall / 2, thumb, tall, faded(over || is ? WHITE : TEXT, shown));
+		frame(right - box, middle - high / 2, box, high, Math.max(1, px(2F)), faded(0x25CCCCCC, shown));
+		String number = Integer.toString(value);
+		text(number, right - box + (box - width(number, 20F, Weight.BOLD)) / 2, middle, 20F, Weight.BOLD, faded(TEXT, shown));
 	}
 
 	/** The values that can be chosen. */

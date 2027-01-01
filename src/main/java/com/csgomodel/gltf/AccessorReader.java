@@ -80,6 +80,33 @@ final class AccessorReader {
 		return out;
 	}
 
+	/** Three floats each, of which a sparse accessor names only those that are not zero. */
+	float[] readMoves(int index) throws IOException {
+		JsonObject acc = accessor(index);
+		if (acc.get("componentType").getAsInt() != FLOAT || components(index) != 3) throw new IOException("accessor " + index + ": three floats expected");
+		JsonObject plain = acc.deepCopy();
+		plain.remove("sparse");
+		float[] out = new float[count(index) * 3];
+		if (acc.has("bufferView")) {
+			Raw raw = locate(index, plain);
+			for (int i = 0; i < out.length; i++) out[i] = bin.getFloat(raw.start + i / 3 * raw.stride + i % 3 * 4);
+		}
+		if (!acc.has("sparse")) return out;
+		JsonObject sparse = acc.getAsJsonObject("sparse"), which = sparse.getAsJsonObject("indices").deepCopy(), values = sparse.getAsJsonObject("values").deepCopy();
+		for (JsonObject part : new JsonObject[]{which, values}) part.add("count", sparse.get("count"));
+		which.addProperty("type", "SCALAR");
+		values.addProperty("type", "VEC3");
+		values.addProperty("componentType", FLOAT);
+		Raw at = locate(index, which), moves = locate(index, values);
+		int size = which.get("componentType").getAsInt();
+		for (int i = 0; i < at.count; i++) {
+			int p = at.start + i * at.stride, v = size == UNSIGNED_BYTE ? bin.get(p) & 0xFF : size == UNSIGNED_SHORT ? bin.getShort(p) & 0xFFFF : bin.getInt(p);
+			if (v < 0 || v * 3 + 2 >= out.length) throw new IOException("accessor " + index + ": sparse index " + v + " out of range");
+			for (int k = 0; k < 3; k++) out[v * 3 + k] = bin.getFloat(moves.start + i * moves.stride + 4 * k);
+		}
+		return out;
+	}
+
 	/** Reads integer accessors (indices, JOINTS_n) without normalization. */
 	int[] readInts(int index) throws IOException {
 		JsonObject acc = accessor(index);

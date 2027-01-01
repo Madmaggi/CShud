@@ -30,13 +30,15 @@ final class ModConfig {
 	static boolean sway = true;
 	/** While a CS2 gun is in the hand, the own arrows are neither seen nor heard. */
 	static boolean hideArrows = true;
+	/** The line of light a shot leaves for a moment. */
+	static boolean tracers = true;
 	/** The models with the relief, roughness and metal of CS2's materials (else only their colours). */
 	static boolean surfaces = false;
 	/** Sounds of the own knife, gun and steps (only where the mod is active), and their volume in percent. */
 	static boolean sound = true;
 	static int soundVolume = 50;
-	/** Of that, in percent: what goes with a message, the weapons, steps and hits, and the start and the end of a run with deaths. */
-	static int alertVolume = 100, weaponVolume = 100, stepVolume = 100, effectVolume = 100;
+	/** Of that, in percent: what goes with a message, steps and hits, and the start and the end of a run with deaths. Each weapon has its own, see Loadout. */
+	static int alertVolume = 100, stepVolume = 100, effectVolume = 100;
 	/** Health, mana, hotbar and crosshair in the style of CS2 (only where the mod is active); it replaces much of the game's own and of other mods, so it is off unless the user wants it. */
 	static boolean hud = false;
 	/** The dungeon's map as CS2's radar, as a part of that display. */
@@ -54,6 +56,8 @@ final class ModConfig {
 	static boolean teamSteps = false;
 	/** The sound of being hit as CS2's (only with the sounds above). */
 	static boolean hurtSound = false;
+	/** The room around the player gives back the own shots. */
+	static boolean echo = true;
 	/** The game's scoreboard at the right of the screen, which the display hides unless this is on. */
 	static boolean scoreboard = false;
 	/** The times of the parts of a run, as a part of the display. */
@@ -62,6 +66,8 @@ final class ModConfig {
 	static boolean masks = true;
 	/** For how long nothing can harm the player after one of them was used. */
 	static boolean maskTime = true;
+	/** The ultimate of the own class, on the emblem. */
+	static boolean ultimate = true;
 	/** When the first mobs of the blood room can be killed, as a part of the display. */
 	static boolean killMobs = false;
 	/** On floor 7, all off unless the user wants them: how long some steps of the bosses take, which dragon to go to, and how many have leaped to the player. */
@@ -89,10 +95,10 @@ final class ModConfig {
 			new Page("sounds", "Sounds (Cosmetic > Volume; Dungeon > Alerts)", List.of(
 					flag("sound", "Weapons, steps, effects and messages have the sounds of CS2 (true / false; also /cshud sound on). With false all below are silent too", () -> sound, on -> sound = on),
 					number("soundVolume", "Volume of everything (0 to 100)", () -> soundVolume, value -> soundVolume = value),
-					number("alertVolume", "The sounds of messages on the HUD (0 to 100, of the volume above; so are the next three)", () -> alertVolume, value -> alertVolume = value),
-					number("weaponVolume", "Weapons", () -> weaponVolume, value -> weaponVolume = value),
+					number("alertVolume", "The sounds of messages on the HUD (0 to 100, of the volume above; so are the next two, and those of the weapons in itemswapper.txt)", () -> alertVolume, value -> alertVolume = value),
 					number("stepVolume", "Footsteps and hits", () -> stepVolume, value -> stepVolume = value),
 					number("effectVolume", "The start and the end of a run, and deaths", () -> effectVolume, value -> effectVolume = value),
+					flag("echo", "Your shots echo in rooms, as in CS2", () -> echo, on -> echo = on),
 					flag("teamSteps", "Steps of your team sound like CS2, heard from as far as ever. A grey area in Hypixel's rules", () -> teamSteps, on -> teamSteps = on),
 					flag("hurtSound", "Being hit sounds like CS2. A grey area in Hypixel's rules", () -> hurtSound, on -> hurtSound = on))),
 			new Page("hud", "What the HUD shows (HUD Editor > Elements, and the Dungeon tab). Needs hud = true in general.txt. Places and sizes are in layout.txt", List.of(
@@ -101,6 +107,7 @@ final class ModConfig {
 					flag("scoreboard", "Minecraft's scoreboard on the right", () -> scoreboard, on -> scoreboard = on),
 					flag("masks", "Spirit Mask, Bonzo's Mask and Phoenix, with their cooldowns. A grey area in Hypixel's rules", () -> masks, on -> masks = on),
 					flag("maskTime", "How long you cannot be harmed after one of them saved you, on its picture. A grey area in Hypixel's rules", () -> maskTime, on -> maskTime = on),
+					flag("ultimate", "The seconds until you can use the ultimate of your class again, on the emblem", () -> ultimate, on -> ultimate = on),
 					flag("killMobs", "Tells when the first mobs of the blood room can be killed. An estimate. A grey area in Hypixel's rules", () -> killMobs, on -> killMobs = on),
 					flag("score300", "Tells once when the score reaches 300, and on floors 1 to 4 also at 270. The score is worked out by the mod. A grey area in Hypixel's rules", () -> score300, on -> score300 = on),
 					flag("bossTimers", "Floor 7: counts down to the next step of Maxor, Storm, the terminals and the relics, on the cards above the emblem. A grey area in Hypixel's rules", () -> bossTimers, on -> bossTimers = on),
@@ -112,10 +119,11 @@ final class ModConfig {
 			new Page("models", "Models and effects (Cosmetic). They need the CS2 models. The weapons for items are in itemswapper.txt", List.of(
 					flag("sway", "Arms and weapon sway a little as you walk, as in CS2. The view does not move. false follows Minecraft's View Bobbing", () -> sway, on -> sway = on),
 					flag("hideArrows", "Your own arrows and their sounds are hidden while your bow is a CS2 gun. Those of others stay", () -> hideArrows, on -> hideArrows = on),
+					flag("tracers", "Your shots leave a thin line of light for a moment, as in CS2. It shows where you look, not the way of an arrow", () -> tracers, on -> tracers = on),
 					flag("avatar", "Yourself, seen from outside", () -> avatar, on -> avatar = on),
 					flag("team", "Your team, on your screen only. Hitboxes and name tags stay the same. A grey area in Hypixel's rules", () -> team, on -> team = on),
 					flag("effects", "The start of a run and deaths look and sound like CS2: colors, sounds, banners (need hud = true in general.txt) and your fallen body", () -> effects, on -> effects = on),
-					flag("surfaces", "The relief, shine and metal of CS2's materials. false is faster", () -> surfaces, on -> surfaces = on))));
+					flag("surfaces", "HD models: finer relief, shine and metal on CS2 weapons, gloves and characters. false is faster", () -> surfaces, on -> surfaces = on))));
 	private static final Entry ASSETS = new Entry("assets", "The folder with the CS2 models: its name in the game folder, or a full path", () -> assets, value -> {
 		if (!value.isEmpty()) assets = value;
 	});
@@ -153,6 +161,7 @@ final class ModConfig {
 		}
 		HudPart.load(String.join("\n", lines(folder().resolve("layout.txt"))));
 		Loadout.read(withKnife(String.join("\n", lines(folder().resolve("itemswapper.txt")))));
+		volumeOfAll(lines(folder().resolve("sounds.txt")));
 		save(); // files that are missing are there then, to be found
 		unread.clear();
 	}
@@ -168,6 +177,11 @@ final class ModConfig {
 		return weapons.replaceAll("(?m)^(\\S+ \\S+) " + Loadout.KNIFE + " (\\S+)$", "$1 " + knife + " $2 " + finish);
 	}
 
+	/** An older version had one volume for all weapons: each of the list goes on with it. */
+	private static void volumeOfAll(List<String> lines) {
+		set(List.of(number("weaponVolume", "", () -> Loadout.USUAL, Loadout::setVolume)), lines.stream().filter(line -> line.startsWith("weaponVolume")).findFirst().orElse(""));
+	}
+
 	/** The files from when the mod was called CSGO Model. They are left as they are. */
 	private static void loadOld(Path file) {
 		String layout = "", weapons = "";
@@ -179,6 +193,7 @@ final class ModConfig {
 		}
 		HudPart.load(layout);
 		Loadout.read(weapons);
+		volumeOfAll(lines(file));
 		Path bests = file.resolveSibling("csgomodel-bests.txt");
 		if (Files.isRegularFile(bests)) try {
 			write("bests", text(bests));
@@ -255,9 +270,9 @@ final class ModConfig {
 		saved &= write("itemswapper", """
 				# The items that look like CS2 weapons in your hands (CS Items, /csitem). One in a line
 				# %s
-				# CLASS, id of the item (with @ and its uuid: only that one), WEAPON (NONE: the Minecraft item), buttons (LEFT, RIGHT, BOTH, OFF), then SCOPE for an AWP or the skin of a knife
+				# CLASS, id of the item (with @ and its uuid: only that one), WEAPON (NONE: the Minecraft item), buttons (LEFT, RIGHT, BOTH, OFF), then SCOPE for an AWP or the skin of a knife, then VOLUME=0 to 100 and SIZE=%d to %d (in first person) if they are not 100
 
-				%s""".formatted(EDITING, list(Loadout.write())));
+				%s""".formatted(EDITING, Loadout.LEAST_SIZE, Loadout.MOST_SIZE, list(Loadout.write())));
 		return saved;
 	}
 

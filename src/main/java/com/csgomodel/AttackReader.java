@@ -32,10 +32,15 @@ public final class AttackReader {
 	private static int throwsMade, lastThrowTick, lastThrowSlot;
 	private static @Nullable Kind lastThrown;
 
-	/** The AK and the other automatic guns are seen and heard firing twice for each shot of the Terminator; only here, the bow itself is as fast as ever. The second shot comes halfway to the next one, within these limits. */
-	private static final int SOONEST_SECOND = 2, LATEST_SECOND = 5;
-	private static int rounds, lastShotTick, secondShotTick;
-	private static boolean secondShot;
+	private static int rounds, lastShotTick;
+
+	/**
+	 * The automatic guns are seen and heard firing as in CS2, whatever the item itself does and when: on and on while the use button
+	 * is held, and once for a click of the attack button. Time in nanoseconds, as their shots are less than two ticks apart.
+	 */
+	private static int autoShots, autoSlot = -1, presses, shownPresses, shownUses;
+	private static @Nullable Kind autoKind;
+	private static long autoShot;
 
 	/** CS2's motion for planting the bomb; more clicks do not start it anew. */
 	static final int PLANT_TICKS = 80;
@@ -45,7 +50,8 @@ public final class AttackReader {
 	/** A bow let go earlier than this does not shoot. */
 	private static final int SHORTEST_DRAW = 3;
 
-	private int seenThrows, seenRounds, seenPlants;
+	private int seenThrows, seenRounds, seenPlants, seenAutoShots;
+	private boolean autoFired;
 	private boolean threw, round, planted;
 	private int seenSwings, seenAttacks, seenUses;
 	private boolean wasUsing;
@@ -60,6 +66,11 @@ public final class AttackReader {
 	/** Around the game's own handling of the attack button (MinecraftMixin). */
 	public static void attacking(boolean now) {
 		attacking = now;
+	}
+
+	/** The attack button was pressed, once for each time and not while it is held. */
+	public static void notePress() {
+		presses++;
 	}
 
 	/** The game handles the use button: a click, or every 4 ticks while it is held. */
@@ -101,20 +112,32 @@ public final class AttackReader {
 	/** The Terminator has shot. */
 	private static void shoot(LocalPlayer player, boolean right) {
 		if (!plays(player.getMainHandItem(), right)) return;
-		int since = player.tickCount - lastShotTick;
-		if (since == 0) return;
+		if (player.tickCount == lastShotTick) return;
 		rounds++;
-		secondShot = true;
-		secondShotTick = player.tickCount + (since < 0 ? LATEST_SECOND : Math.clamp(since / 2, SOONEST_SECOND, LATEST_SECOND));
 		lastShotTick = player.tickCount;
+	}
+
+	/** Whether the automatic gun in the hand fires now. Any reader may ask first, the others then see the same shots. */
+	private static void fire(LocalPlayer player) {
+		ItemStack held = player.getMainHandItem();
+		Kind kind = Kind.of(held);
+		int slot = player.getInventory().getSelectedSlot();
+		boolean same = kind == autoKind && slot == autoSlot, pressed = same && presses != shownPresses;
+		boolean clicked = same && uses != shownUses && within(player, lastUseTick, 2); // also one that is over before the next picture
+		autoKind = kind;
+		autoSlot = slot;
+		shownPresses = presses;
+		shownUses = uses;
+		if (kind == null || !kind.isAutomatic()) return;
+		if (!(pressed && plays(held, false)) && !((clicked || Minecraft.getInstance().options.keyUse.isDown()) && plays(held, true))) return;
+		long now = System.nanoTime(), cycle = (long) (kind.cycle() * 1E9F), since = now - autoShot;
+		if (since < cycle) return;
+		autoShots++;
+		autoShot = since < 2L * cycle ? autoShot + cycle : now; // pictures come a little late; that does not add up
 	}
 
 	/** What goes on without a click. Any reader may ask first. */
 	private static void goOn(LocalPlayer player) {
-		if (secondShot && player.tickCount >= secondShotTick) {
-			secondShot = false;
-			if (Kind.isTerminator(player.getMainHandItem()) && Kind.of(player.getMainHandItem()) instanceof Kind kind && kind.isAutomatic()) rounds++;
-		}
 		if (planting && Kind.of(player.getMainHandItem()) != Kind.C4) planting = false;
 	}
 
@@ -166,7 +189,10 @@ public final class AttackReader {
 	}
 
 	void update(LocalPlayer player) {
+		fire(player);
 		goOn(player);
+		autoFired = autoShots != seenAutoShots;
+		seenAutoShots = autoShots;
 		swung = swings != seenSwings;
 		seenSwings = swings;
 		attacked = attacks != seenAttacks;
@@ -192,11 +218,12 @@ public final class AttackReader {
 		wasCharged = charged;
 		int since = player.tickCount - lastUpdate;
 		lastUpdate = player.tickCount;
-		if (since < 0 || since >= OLD_TICKS) swung = attacked = used = threw = round = planted = released = shot = false;
+		if (since < 0 || since >= OLD_TICKS) swung = attacked = used = threw = round = planted = released = shot = autoFired = false;
 	}
 
 	/** The weapon was swung or fired since the last update. */
 	boolean attacked(Kind kind, ItemStack held) {
+		if (kind.isAutomatic()) return autoFired;
 		Loadout.Choice choice = Loadout.of(held);
 		if (choice != null && choice.kind() == kind) return chosen(choice, kind, held);
 		if (kind == Kind.AWP) return attacked; // the use button is for its scope

@@ -144,7 +144,11 @@ final class GameHud {
 
 	/** On the loading thread. */
 	static void setPicture(String name, NativeImage image) {
-		if (name.equals("emblem")) loaded.put("emblem_lit", lit(image));
+		if (name.equals("emblem")) {
+			loaded.put("emblem_lit", lit(image));
+			loaded.put("emblem_grey", Ultimate.grey(image));
+			loaded.put("ultimate_ring", Ultimate.rings());
+		}
 		loaded.put(name, image);
 	}
 
@@ -312,6 +316,10 @@ final class GameHud {
 			to.pose().popMatrix();
 			return;
 		}
+		if (part == HudPart.CHAT) {
+			ChatLook.sample(to);
+			return;
+		}
 		at(to, scale, () -> within(part, () -> {
 			int middle = width / 2;
 			switch (part) {
@@ -393,6 +401,10 @@ final class GameHud {
 
 	private static void emblem(int middle) {
 		Notices.drawCards(graphics, middle, height, GOLD); // they come up from behind the emblem
+		if (Ultimate.isShown() && !HudEditor.isOpen()) {
+			Ultimate.draw(middle, centre());
+			return;
+		}
 		float bright = Notices.brightness();
 		picture("emblem", middle + px(32F), centre(), 64F, WHITE, false);
 		if (bright > 1F) picture("emblem_lit", middle + px(32F), centre(), 64F, Math.round(255F * (bright - 1F) / (Notices.BRIGHT - 1F)) << 24 | 0xFFFFFF, false);

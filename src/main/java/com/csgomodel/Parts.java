@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Queue;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -59,7 +60,53 @@ final class Parts {
 	private static final long HANDING = 6_000_000L;
 	private static final int GREY_POINT = 0xFF808080;
 	/** By the texture with the colours, for those that have a relief too. */
-	private static final Map<Identifier, RenderType> surfaces = new HashMap<>();
+	private static final Map<Identifier, Material> surfaces = new HashMap<>();
+	/** What is drawn now is in the own hands, as seen from the eyes. */
+	static boolean inHand;
+
+	/** Reads the colours and the relief once more. */
+	interface Pictures {
+		NativeImage[][] read() throws Exception;
+	}
+
+	/** How something with a relief is drawn; the way for shader packs is made when it is first needed. */
+	private static final class Material {
+		private final RenderType usual;
+		private final Surface.Look look;
+		private final Pictures pictures;
+		private @Nullable Lit lit;
+		private boolean asked, gone;
+
+		private Material(RenderType usual, Surface.Look look, Pictures pictures) {
+			this.usual = usual;
+			this.look = look;
+			this.pictures = pictures;
+		}
+
+		/** Null until it is ready. */
+		private @Nullable Lit lit(Identifier colour) {
+			if (asked) return lit;
+			asked = true;
+			reader.execute(() -> {
+				try {
+					NativeImage[][] read = pictures.read();
+					Lit.Baked baked = Lit.bake(read[0], read[1], look);
+					arrived.add(() -> {
+						lit = baked.register(colour);
+						if (gone) lit.release();
+					});
+				} catch (Exception | OutOfMemoryError e) {
+					CsgoModelClient.LOGGER.warn("[cshud] cannot make {} for shader packs, it stays plain", colour, e);
+				}
+			});
+			return null;
+		}
+
+		private void drop() {
+			gone = true;
+			if (lit != null) lit.release();
+		}
+	}
 
 	private Parts() {}
 
@@ -92,7 +139,7 @@ final class Parts {
 	private static void draw(Weapon weapon, Matrix4f hand, PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay, int alpha, int outline) {
 		poseStack.pushPose();
 		poseStack.mulPose(new Matrix4f(hand).mul(weapon.fromGrip()));
-		for (Part part : weapon.parts()) draw(part, poseStack, collector, light, overlay, alpha, outline);
+		for (Part part : weapon.parts()) draw(part, null, poseStack, collector, light, overlay, alpha, outline);
 		poseStack.popPose();
 	}
 
@@ -136,7 +183,7 @@ final class Parts {
 		private Gear(Assets.Loaded loaded, Kind kind) {
 			this.kind = kind;
 			model = loaded.model();
-			textures = textures(loaded, kind.model);
+			textures = textures(loaded, kind.model, kind == Kind.AK ? Surface.Look.WOOD : Surface.Look.WEAPON);
 			pose = new SkeletonPose(model);
 			world = matrices(model);
 			skinner = new CpuSkinner(model);
@@ -216,18 +263,44 @@ final class Parts {
 	}
 
 	/** The skinned mesh as it is now: it is drawn later in the frame, when the arrays may already hold another pose. */
-	static void drawSkinned(CpuSkinner skinner, List<Identifier> textures, PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay, int alpha, int outline) {
+	static void drawSkinned(CpuSkinner skinner, List<Identifier> textures, @Nullable Fire fire, PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay, int alpha, int outline) {
 		for (int i = 0; i < textures.size(); i++) {
 			CpuSkinner.SkinnedPrimitive p = skinner.outputs().get(i);
-			draw(new Part(p.source.indices(), p.source.uv0(), p.positions.clone(), p.normals.clone(), textures.get(i)), poseStack, collector, light, overlay, alpha, outline);
+			draw(new Part(p.source.indices(), p.uv, p.positions.clone(), p.normals.clone(), textures.get(i)), fire, poseStack, collector, light, overlay, alpha, outline);
 		}
 	}
 
-	static void drawWeapon(Weapon weapon, Matrix4f hand, SkeletonPose pose, PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay, int alpha, int outline) {
+	/** @param fire where it is before the weapon is put into the hand */
+	static void drawWeapon(Weapon weapon, Matrix4f hand, SkeletonPose pose, @Nullable Fire fire, PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay, int alpha, int outline) {
 		poseStack.pushPose();
-		poseStack.mulPose(grip(hand, pose).mul(weapon.fromGrip()));
-		for (Part part : weapon.parts()) draw(part, poseStack, collector, light, overlay, alpha, outline);
+		Matrix4f place = grip(hand, pose).mul(weapon.fromGrip());
+		poseStack.mulPose(place);
+		Fire near = fire == null ? null : fire.moved(new Matrix4f(place).invert());
+		for (Part part : weapon.parts()) draw(part, near, poseStack, collector, light, overlay, alpha, outline);
 		poseStack.popPose();
+	}
+
+	/** The light of a shot, which only {@link Surface} can draw. */
+	record Fire(Vector3f place, Vector3f colour) {
+		private static final float REACH = 0.25F;
+
+		private Fire moved(Matrix4f to) {
+			return new Fire(to.transformPosition(new Vector3f(place)), colour);
+		}
+
+		/** What is left of white: the shader turns it round, so that white means no light. */
+		private int on(Part part, int v) {
+			float[] p = part.positions(), n = part.normals();
+			float x = place.x - p[v * 3], y = place.y - p[v * 3 + 1], z = place.z - p[v * 3 + 2];
+			float far = (float) Math.sqrt(x * x + y * y + z * z) + 1E-4F;
+			float facing = Math.max(0F, (x * n[v * 3] + y * n[v * 3 + 1] + z * n[v * 3 + 2]) / far);
+			float strength = (0.3F + 0.7F * facing) / (1F + far * far / (REACH * REACH));
+			return 0xFF000000 | left(colour.x * strength) << 16 | left(colour.y * strength) << 8 | left(colour.z * strength);
+		}
+
+		private static int left(float light) {
+			return 255 - Math.round(255F * Math.min(1F, light));
+		}
 	}
 
 	/** Where the weapon's own bone is. */
@@ -236,26 +309,45 @@ final class Parts {
 	}
 
 	/** @param outline colour of the game's glowing effect, 0 without it */
-	private static void draw(Part part, PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay, int alpha, int outline) {
-		RenderType surface = alpha < 0xFF || !ModConfig.surfaces ? null : surfaces.get(part.texture());
-		RenderType type = alpha < 0xFF ? RenderTypes.entityTranslucentCull(part.texture()) : surface != null && Surface.works() ? surface : RenderTypes.entityCutout(part.texture());
-		submit(part, poseStack, collector, type, light, overlay, alpha << 24 | 0xFFFFFF);
+	private static void draw(Part part, @Nullable Fire fire, PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay, int alpha, int outline) {
+		Material material = alpha < 0xFF || !ModConfig.surfaces ? null : surfaces.get(part.texture());
+		Lit lit = material != null && ShaderPacks.inUse() && ShaderPacks.takesLit() ? material.lit(part.texture()) : null;
+		if (lit != null) {
+			RenderType type = lit.type();
+			submit(inHand && lit.mirrors() ? Finer.of(part) : part, lit, poseStack, collector, type, light, overlay);
+			if (outline != 0 && type.outline().isPresent()) submit(part, null, poseStack, collector, type.outline().get(), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, outline);
+			return;
+		}
+		RenderType surface = material == null ? null : material.usual;
+		RenderType type = alpha < 0xFF ? RenderTypes.entityTranslucentCull(part.texture()) : surface != null && Surface.works() && !ShaderPacks.inUse() ? surface : RenderTypes.entityCutout(part.texture());
+		submit(part, type == surface ? fire : null, poseStack, collector, type, light, overlay, alpha << 24 | 0xFFFFFF);
 		if (outline != 0 && type.outline().isPresent()) { // as the game does it for its own models
-			submit(part, poseStack, collector, type.outline().get(), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, outline);
+			submit(part, null, poseStack, collector, type.outline().get(), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, outline);
 		}
 	}
 
-	private static void submit(Part part, PoseStack poseStack, SubmitNodeCollector collector, RenderType type, int light, int overlay, int color) {
+	private static void submit(Part part, @Nullable Fire fire, PoseStack poseStack, SubmitNodeCollector collector, RenderType type, int light, int overlay, int color) {
 		collector.submitCustomGeometry(poseStack, type,
 				(pose, buffer) -> {
 					int[] indices = part.indices();
 					for (int t = 0; t < indices.length; t += 3) { // the pipeline takes quads: the last corner twice
-						vertex(part, indices[t], pose, buffer, light, overlay, color);
-						vertex(part, indices[t + 1], pose, buffer, light, overlay, color);
-						vertex(part, indices[t + 2], pose, buffer, light, overlay, color);
-						vertex(part, indices[t + 2], pose, buffer, light, overlay, color);
+						for (int k = 0; k < 4; k++) {
+							int v = indices[t + Math.min(k, 2)];
+							vertex(part, v, pose, buffer, light, overlay, fire == null ? color : fire.on(part, v));
+						}
 					}
 				});
+	}
+
+	private static void submit(Part part, Lit lit, PoseStack poseStack, SubmitNodeCollector collector, RenderType type, int light, int overlay) {
+		boolean own = inHand; // drawn later in the frame
+		collector.submitCustomGeometry(poseStack, type, (pose, buffer) -> {
+			Lit.Corners corners = lit.corners(part, pose, own);
+			float[] p = part.positions(), n = corners.normals(), uv = part.uv();
+			for (int v : part.indices()) {
+				buffer.addVertex(pose, p[v * 3], p[v * 3 + 1], p[v * 3 + 2]).setColor(corners.colours()[v]).setUv(uv[v * 2], uv[v * 2 + 1]).setOverlay(overlay).setLight(light).setNormal(n[v * 3], n[v * 3 + 1], n[v * 3 + 2]);
+			}
+		});
 	}
 
 	private static void vertex(Part part, int v, PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay, int color) {
@@ -268,10 +360,10 @@ final class Parts {
 				.setNormal(pose, n[v * 3], n[v * 3 + 1], n[v * 3 + 2]);
 	}
 
-	/** For the texture of colours, one with a relief. Null: none any more. */
-	static void surface(Identifier colour, @Nullable Identifier relief) {
-		if (relief == null) surfaces.remove(colour);
-		else surfaces.put(colour, Surface.type(colour, relief));
+	/** For the texture of colours of a painted knife, one with a relief. Null: none any more. */
+	static void surface(Identifier colour, @Nullable Identifier relief, Surface.Look look, @Nullable Pictures pictures) {
+		Material old = relief == null ? surfaces.remove(colour) : surfaces.put(colour, new Material(Surface.type(colour, relief, look), look, pictures));
+		if (old != null) old.drop();
 	}
 
 	static int bone(GltfModel model, String name) {
@@ -302,8 +394,20 @@ final class Parts {
 		});
 	}
 
+	/** Makes something on another thread, and then runs what comes out of it on this one. */
+	static void later(Callable<Runnable> work, String what) {
+		reader.execute(() -> {
+			try {
+				arrived.add(work.call());
+			} catch (Exception | OutOfMemoryError e) {
+				CsgoModelClient.LOGGER.warn("[cshud] cannot make {}", what, e);
+			}
+		});
+	}
+
 	static void register() {
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
+			inHand = false; // if drawing them was broken off
 			long start = System.nanoTime();
 			try {
 				for (Runnable next; System.nanoTime() - start < HANDING && (next = arrived.poll()) != null; ) next.run();
@@ -330,7 +434,14 @@ final class Parts {
 		return arrived.size() + ((ThreadPoolExecutor) reader).getActiveCount() + ((ThreadPoolExecutor) reader).getQueue().size();
 	}
 
-	static List<Identifier> textures(Assets.Loaded loaded, String name) {
+	/** Pictures with skin and with glass are known by the names CS2 gives them. */
+	private static Surface.Look look(String file, Surface.Look usual) {
+		if (file.contains("balaclava")) return Surface.Look.FACE;
+		if (file.startsWith("bare_arm")) return Surface.Look.SKIN;
+		return file.startsWith("shared_scope") ? Surface.Look.GLASS : usual;
+	}
+
+	static List<Identifier> textures(Assets.Loaded loaded, String name, Surface.Look look) {
 		Map<String, Identifier> byFile = new HashMap<>();
 		for (Map.Entry<String, Assets.Source> image : loaded.images().entrySet()) {
 			Identifier known = registered.get(image.getValue());
@@ -345,7 +456,8 @@ final class Parts {
 		}
 		byFile.forEach((file, colour) -> {
 			Identifier relief = byFile.get(Assets.detail(file));
-			if (relief != null) surfaces.computeIfAbsent(colour, key -> Surface.type(key, relief));
+			if (relief != null) surfaces.computeIfAbsent(colour, key -> new Material(Surface.type(key, relief, look(file, look)), look(file, look),
+					() -> new NativeImage[][]{loaded.images().get(file).read(), loaded.images().get(Assets.detail(file)).read()}));
 		});
 		List<Identifier> out = new ArrayList<>();
 		for (GltfModel.Primitive p : loaded.model().primitives()) {

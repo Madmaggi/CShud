@@ -15,6 +15,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.BiFunction;
+import java.util.function.IntConsumer;
 
 /**
  * The list of items that are seen as another weapon, by class ({@link Loadout}): one is added by picking a class, an item
@@ -23,7 +25,7 @@ import java.util.Map;
  */
 final class WeaponScreen extends CsScreen {
 	static final String NAME = "CS Items";
-	private static final int TOP = 64, ABOUT = 44, ADD = 104 + ABOUT + 56 + 60, FOOT = 96, COLUMN = 1060, INSET = 64, ROW = 64, LINE_ROW = 52, HOTBAR = 9;
+	private static final int TOP = 64, ABOUT = 44, ADD = 104 + ABOUT + 56 + 60 * 2, FOOT = 96, COLUMN = 1060, INSET = 64, ROW = 64, LINE_ROW = 52, HOTBAR = 9;
 	private static final int PANEL_WIDE = 1260, PANEL_TALL = 900, EDGE = 40, PICK = 46, CELL = 62, FIRST = 158;
 	private static final float COMING = 0.3F, NEXT = 0.03F, UNFOLDING = 0.2F;
 
@@ -63,7 +65,7 @@ final class WeaponScreen extends CsScreen {
 
 	@Override
 	boolean isFront() {
-		return open == null && !scrolling && !adding;
+		return open == null && !isSliding() && !scrolling && !adding;
 	}
 
 	@Override
@@ -106,6 +108,7 @@ final class WeaponScreen extends CsScreen {
 		addButton(left, right);
 		option(Settings.SWAY, 0, left, right);
 		option(Settings.ARROWS, 1, left, right);
+		option(Settings.TRACERS, 2, left, right);
 		list(passed, left, right);
 		int top = screenHeight - px(FOOT), h = px(48F), y = top + (px(FOOT) - h) / 2;
 		graphics.fill(0, top, screenWidth, top + 1, 0x0DFFFFFF);
@@ -179,7 +182,7 @@ final class WeaponScreen extends CsScreen {
 
 	private int under(Entry entry) {
 		Choice choice = Loadout.get(entry.role, entry.item);
-		return px(LINE_ROW) * (choice == null || choice.kind() == null ? 2 : choice.isKnife() ? 6 : choice.kind() == Kind.AWP ? 5 : 4) + (Loadout.doubles(entry.role, entry.item).isEmpty() ? 0 : px(LINE_ROW)) + px(12F);
+		return px(LINE_ROW) * (choice == null || choice.kind() == null ? 2 : choice.isKnife() ? 8 : choice.kind() == Kind.AWP ? 7 : 6) + (Loadout.doubles(entry.role, entry.item).isEmpty() ? 0 : px(LINE_ROW)) + px(12F);
 	}
 
 	private void list(float passed, int left, int right) {
@@ -287,6 +290,12 @@ final class WeaponScreen extends CsScreen {
 					chosen -> set(entry, choice.withScope(chosen == 1)));
 			middle += line;
 		}
+		if (choice.kind() != null) {
+			number(entry, "Volume", choice.volume(), 0, Loadout.USUAL, left, end, middle, top, bottom, shown, Choice::withVolume);
+			middle += line;
+			number(entry, "Size in first person", choice.size(), Loadout.LEAST_SIZE, Loadout.MOST_SIZE, left, end, middle, top, bottom, shown, Choice::withSize);
+			middle += line;
+		}
 		int wide = width("REMOVE", 18F, Weight.BOLD) + px(28F), h = px(38F), from = Math.max(top, middle - h / 2);
 		boolean over = spot("remove", end - wide, from, wide, Math.min(bottom, middle + h / 2) - from, () -> {
 			set(entry, null);
@@ -296,6 +305,31 @@ final class WeaponScreen extends CsScreen {
 		});
 		panel(end - wide, middle - h / 2, wide, h, faded(over ? 0x40FF5A4A : 0x10FFFFFF, shown));
 		text("REMOVE", end - wide + px(14F), middle, 18F, Weight.BOLD, faded(over ? WHITE : TEXT, shown));
+	}
+
+	/** In percent, of this entry only, with a button that sets it back. */
+	private void number(Entry entry, String name, int value, int least, int most, int left, int right, int middle, int top, int bottom, float shown, BiFunction<Choice, Integer, Choice> with) {
+		label(name, left, middle, shown);
+		IntConsumer set = chosen -> {
+			Choice choice = Loadout.get(entry.role, entry.item);
+			if (choice != null) Loadout.set(entry.role, entry.item, with.apply(choice, chosen));
+		}, done = chosen -> {
+			Choice choice = Loadout.get(entry.role, entry.item);
+			if (choice == null || choice.kind() == null) return;
+			set(entry, choice);
+			if (most == Loadout.USUAL) Sounds.sample(choice.kind(), choice.volume()); // to hear how loud it is
+			else Sounds.menu(Sounds.Cue.MENU_PICK);
+		};
+		boolean usual = value == Loadout.USUAL;
+		int wide = width("DEFAULT", 16F, Weight.BOLD) + px(28F), h = px(34F), x = right - wide, from = Math.max(top, middle - h / 2);
+		boolean over = !usual && spot("default " + name, x, from, wide, Math.min(bottom, middle + h / 2) - from, () -> {
+			set.accept(Loadout.USUAL);
+			save();
+			done.accept(Loadout.USUAL);
+		});
+		panel(x, middle - h / 2, wide, h, faded(over ? 0x28FFFFFF : 0x10FFFFFF, shown));
+		text("DEFAULT", x + px(14F), middle, 16F, Weight.BOLD, faded(usual ? OFF : over ? WHITE : TEXT, shown));
+		slider(name, value, least, most, x - px(16F), px(240F), middle, top, bottom, shown, set, done);
 	}
 
 	/** What happens to an item that is in the list for any class and for one as well; empty if it is not. */
@@ -313,7 +347,7 @@ final class WeaponScreen extends CsScreen {
 	private static void set(Entry entry, @Nullable Choice choice) {
 		Loadout.set(entry.role, entry.item, choice);
 		CsgoModelClient.LOGGER.info("[cshud] {}, {}: {}", entry.role.title, entry.item, choice == null ? "removed"
-				: (choice.isKnife() ? choice.kind().title + " (" + choice.finish().title + ")" : title(choice.kind())) + ", left " + (choice.left() ? "on" : "off") + ", right " + (choice.right() ? "on" : "off") + (choice.kind() == Kind.AWP ? ", scope " + (choice.scope() ? "on" : "off") : ""));
+				: (choice.isKnife() ? choice.kind().title + " (" + choice.finish().title + ")" : title(choice.kind())) + ", left " + (choice.left() ? "on" : "off") + ", right " + (choice.right() ? "on" : "off") + (choice.kind() == Kind.AWP ? ", scope " + (choice.scope() ? "on" : "off") : "") + ", volume " + choice.volume() + ", size " + choice.size());
 	}
 
 	// ---- a new one

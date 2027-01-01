@@ -126,6 +126,10 @@ public final class AvatarModel {
 			turn(spine3, belowSpine3, Axis.XP.rotationDegrees(pitch * 0.35F - thrown));
 			turn(head, belowHead, Axis.YP.rotationDegrees(bodyApart ? -state.yRot : 0F).mul(Axis.XP.rotationDegrees(pitch * 0.3F)));
 		}
+		if (look.eyes() != null) {
+			Vector3f to = whole || prone || sleeping ? null : new Vector3f(0F, 0F, 1F).rotateX((float) Math.toRadians(state.xRot)).rotateY(bodyApart ? (float) Math.toRadians(-state.yRot) : 0F);
+			look.eyes().apply(look.skinner(), world, head, to, player.getId(), now, sleeping || animator.isFallen(now) ? 1F : 0F);
+		}
 		look.skinner().skin(world);
 
 		int alpha = state.isInvisible ? 0x26 : 0xFF; // as vanilla: a faint own body when invisible
@@ -133,13 +137,14 @@ public final class AvatarModel {
 		int overlay = LivingEntityRenderer.getOverlayCoords(state, 0F);
 		poseStack.pushPose();
 		placeBody(state, poseStack, yaw, sleeping, whole);
-		Parts.drawSkinned(look.skinner(), look.textures(), poseStack, collector, light, overlay, alpha, state.outlineColor);
+		Vector3f muzzle = gun && !state.isSpectator && !whole && !state.isInvisible && !menu ? Parts.muzzle(kind, preparedFor) : null;
+		Parts.Fire fire = muzzle == null ? null : Flash.fire(kind, animator.sinceShot(now), Parts.grip(world[rightHand], animator.shown()), muzzle);
+		Parts.drawSkinned(look.skinner(), look.textures(), fire, poseStack, collector, light, overlay, alpha, state.outlineColor);
 		if (!state.isSpectator && !whole) { // nothing in the hands then
 			boolean rightHanded = player.getMainArm() == HumanoidArm.RIGHT;
 			if (kind == Kind.PUSH) Parts.drawPair(kind, preparedFor, player.getMainHandItem(), world[rightHand], world[leftHand], poseStack, collector, light, overlay, alpha, state.outlineColor);
-			else if (kind != null && !animator.thrown(now)) Parts.drawWeapon(own ? Finish.on(Parts.weapon(kind, preparedFor), player.getMainHandItem()) : Parts.weapon(kind, preparedFor), world[rightHand], animator.shown(), poseStack, collector, light, overlay, alpha, state.outlineColor);
-			Vector3f muzzle = gun ? Parts.muzzle(kind, preparedFor) : null;
-			if (muzzle != null && !state.isInvisible && !menu) {
+			else if (kind != null && !animator.thrown(now)) Parts.drawWeapon(own ? Finish.on(Parts.weapon(kind, preparedFor), player.getMainHandItem()) : Parts.weapon(kind, preparedFor), world[rightHand], animator.shown(), fire, poseStack, collector, light, overlay, alpha, state.outlineColor);
+			if (muzzle != null) {
 				Flash.draw(kind, false, animator.sinceShot(now), animator.shots(), Parts.grip(world[rightHand], animator.shown()), muzzle, minecraft.gameRenderer.mainCamera().rotation(), poseStack, collector, light);
 			}
 			// everything else stays the Minecraft item, in the right hand as the motions need it

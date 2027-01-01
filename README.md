@@ -6,7 +6,7 @@
 - **Minecraft 26.2 or 26.3, Fabric, client-side.** Nobody else has to install it.
 - **CS2 looks and sounds on top**, if you own CS2.
 
-**Download the mod: [Releases](../../releases)** | **CS2 asset tool, help and bug reports: [Discord](https://discord.gg/zYmQ4Fxmeb)**
+**Download the mod and the CS2 asset tool: [Releases](../../releases/latest)** | **Help and bug reports: [Discord](https://discord.gg/zYmQ4Fxmeb)**
 
 In development. Not affiliated with or endorsed by Hypixel, Valve or Mojang.
 
@@ -14,10 +14,10 @@ In development. Not affiliated with or endorsed by Hypixel, Valve or Mojang.
 
 | | |
 |---|---|
-| **HUD** | Health, mana, hotbar, dungeon map, run timer, team and classes, dungeon score, puzzles, secrets, crypts, run splits, chat and boss health. Hide, move and resize every part. |
+| **HUD** | Health, mana, hotbar, dungeon map, run timer, team and classes, the ultimate of your class, dungeon score, puzzles, secrets, crypts, run splits, chat and boss health. Hide, move and resize every part. |
 | **Alerts** | 300 score, blood room mobs, invulnerability from the Spirit Mask, Bonzo's Mask and the Phoenix pet |
 | **Floor 7 and Master Mode 7** | Boss timers for Maxor, Storm, Goldor and Necron, terminals, leaps and dragons |
-| **CS Items** | SkyBlock items of your choice look like CS2 weapons in your hands, in dungeons or in all of SkyBlock |
+| **CS Items** | SkyBlock items of your choice look like CS2 weapons in your hands, in dungeons or in all of SkyBlock, with muzzle flashes and bullet tracers. Each weapon has its own volume and size. |
 | **Avatars and sounds** | CS2 agents, footsteps, weapon sounds, and round effects when a run starts and ends |
 
 ## Hypixel's rules
@@ -29,7 +29,7 @@ Some parts are still a **grey area** of Hypixel's rules, because they show thing
 ## Install
 
 1. Install Minecraft 26.2 or 26.3 with [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer.
-2. Put [Fabric API](https://modrinth.com/mod/fabric-api) and the CSHUD jar from [Releases](../../releases) into the `mods` folder. There is one jar for each Minecraft version: the one with `+26.3` in its name is for 26.3, the other for 26.2.
+2. Put [Fabric API](https://modrinth.com/mod/fabric-api) and the CSHUD jar from [Releases](../../releases/latest) into the `mods` folder. There is one jar for each Minecraft version: `+26.2` or `+26.3` in the name says which. Remove the jar of an older CSHUD.
 3. Join Hypixel, type `/cshud` and turn on **CS2 UI**. **The HUD is off until you do this**, and it only shows inside dungeons.
 4. Turn off the same HUD parts in your other SkyBlock mods, or they show twice.
 
@@ -46,7 +46,7 @@ They belong to Valve, so **they are not included**. The HUD works without them, 
 
 If CS2 is installed on your computer, `cshud-assets.bat` takes them out of your own copy:
 
-1. Download `cshud-assets.bat` from the [Discord server](https://discord.gg/zYmQ4Fxmeb), the only place where it is handed out, and put it into the `mods` folder of your Minecraft profile.
+1. Download `cshud-assets.bat` from [Releases](../../releases/latest) and put it into the `mods` folder of your Minecraft profile.
 2. Double-click it and press Enter to agree.
 3. Wait until it is done, then restart Minecraft.
 
@@ -70,7 +70,7 @@ The file is plain text: open it in Notepad to see all that it does.
 
 - **CS2 is not complete**: let Steam finish its update, or verify the files in Steam.
 - **A step failed**: the window names a log file that tells why. You can simply start the tool again.
-- **Files are missing at the end**: an update of CS2 may have moved them. Look for a newer version on [Discord](https://discord.gg/zYmQ4Fxmeb).
+- **Files are missing at the end**: an update of CS2 may have moved them. Look for a newer version in [Releases](../../releases/latest), or ask on [Discord](https://discord.gg/zYmQ4Fxmeb).
 - The notice for the mimic has no picture of it, and the cards for keys and blessings use CS2's own signs. For your own pictures, see `tools/prepare_mimic.py` and `tools/prepare_icons.py`.
 
 </details>

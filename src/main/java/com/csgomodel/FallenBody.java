@@ -22,7 +22,8 @@ public final class FallenBody {
 	private static SkeletonPose pose;
 	private static Matrix4f[] world;
 	private static final List<ClipSampler> motions = new ArrayList<>();
-	private static int motion;
+	private static int motion, head;
+	private static final float EYES_CLOSE = 0.6F;
 
 	private FallenBody() {}
 
@@ -48,11 +49,12 @@ public final class FallenBody {
 		falls.apply(Math.min(Death.sinceDeath(), falls.duration()), false, pose);
 		pose.computeWorld(world);
 		Skins.Worn look = Skins.body(Skins.own(Assets.get()));
+		if (look.eyes() != null) look.eyes().apply(look.skinner(), world, head, null, state.id, Death.sinceDeath(), Death.sinceDeath() > EYES_CLOSE ? 1F : 0F);
 		look.skinner().skin(world);
 		poseStack.pushPose();
 		poseStack.scale(state.scale, state.scale, state.scale);
 		poseStack.rotate(Axis.YP.rotationDegrees(-state.bodyRot));
-		Parts.drawSkinned(look.skinner(), look.textures(), poseStack, collector, state.lightCoords, LivingEntityRenderer.getOverlayCoords(state, 0F), state.isInvisible ? 0x26 : 0xFF, state.outlineColor);
+		Parts.drawSkinned(look.skinner(), look.textures(), null, poseStack, collector, state.lightCoords, LivingEntityRenderer.getOverlayCoords(state, 0F), state.isInvisible ? 0x26 : 0xFF, state.outlineColor);
 		poseStack.popPose();
 	}
 
@@ -61,6 +63,7 @@ public final class FallenBody {
 		world = Parts.matrices(model);
 		pose = new SkeletonPose(model);
 		motions.clear();
+		head = Parts.bone(model, "head_0");
 		int hand = Parts.bone(model, "hand_R"), weapon = Parts.bone(model, "wpn");
 		for (GltfModel.Animation animation : model.animations()) {
 			String name = animation.name().substring(animation.name().lastIndexOf('/') + 1);

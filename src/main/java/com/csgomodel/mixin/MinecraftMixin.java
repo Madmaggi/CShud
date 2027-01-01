@@ -17,6 +17,7 @@ public abstract class MinecraftMixin {
 
 	@WrapMethod(method = "startAttack()Z")
 	private boolean cshud$attack(Operation<Boolean> original) {
+		AttackReader.notePress();
 		AttackReader.attacking(true);
 		try {
 			return original.call();
